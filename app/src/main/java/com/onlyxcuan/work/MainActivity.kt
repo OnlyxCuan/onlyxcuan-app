@@ -538,11 +538,29 @@ class MainActivity : Activity() {
                 throw IllegalArgumentException("XAPK ini tidak berisi file APK yang dapat dipasang.")
             }
 
-            val parsed = extractedApks.map { apk ->
-                val info = packageManager.getPackageArchiveInfo(apk.absolutePath, 0)
-                    ?: throw IllegalArgumentException("Isi XAPK bukan APK valid: ${apk.name}")
-                val splitName = info.splitNames?.firstOrNull()
-                Triple(apk, info.packageName, splitName)
+            // Parse the base APK first. Some valid configuration splits (for
+            // example 1_config.xhdpi.apk) are not independently parseable by
+            // PackageManager, so identify those by their XAPK entry filename.
+            val archiveInfos = extractedApks.map { apk ->
+                apk to packageManager.getPackageArchiveInfo(apk.absolutePath, 0)
+            }
+            val baseCandidates = archiveInfos.filter { (apk, info) ->
+                info != null && info.splitNames.isNullOrEmpty() &&
+                    !Regex("""^\\d+_config\\.""", RegexOption.IGNORE_CASE).containsMatchIn(apk.name)
+            }
+            if (baseCandidates.size != 1) {
+                throw IllegalArgumentException("XAPK harus berisi tepat satu base APK. Ditemukan: ${baseCandidates.size}.")
+            }
+            val basePackageName = baseCandidates.single().second!!.packageName
+
+            val parsed = archiveInfos.map { (apk, info) ->
+                val configMatch = Regex("""^\\d+_(config\\.[^/]+)\\.apk$""", RegexOption.IGNORE_CASE)
+                    .find(apk.name)
+                when {
+                    configMatch != null -> Triple(apk, basePackageName, configMatch.groupValues[1])
+                    info != null -> Triple(apk, info.packageName, info.splitNames?.firstOrNull())
+                    else -> throw IllegalArgumentException("Isi XAPK bukan APK valid: ${apk.name}")
+                }
             }
 
             val packageNames = parsed.map { it.second }.distinct()
