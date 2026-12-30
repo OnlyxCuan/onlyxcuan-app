@@ -2,6 +2,8 @@ package com.onlyxcuan.work
 
 import android.app.Activity
 import android.app.admin.DevicePolicyManager
+import android.content.pm.CrossProfileApps
+import android.os.Build
 import android.content.ComponentName
 import android.content.Intent
 import android.graphics.Color
@@ -28,6 +30,37 @@ class MainActivity : Activity() {
     private val dpm by lazy { getSystemService(DevicePolicyManager::class.java) }
     private val admin by lazy { ComponentName(this, Admin::class.java) }
     private val isWorkProfile by lazy { dpm.isProfileOwnerApp(packageName) }
+    private val crossProfileApps by lazy { getSystemService(CrossProfileApps::class.java) }
+
+    private fun managedProfileHandle(): android.os.UserHandle? {
+        if (Build.VERSION.SDK_INT < 35) return null
+        return try {
+            crossProfileApps.targetUserProfiles.firstOrNull {
+                crossProfileApps.isManagedProfile(it)
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun hasManagedProfile(): Boolean =
+        isWorkProfile || managedProfileHandle() != null
+
+    private fun openWorkProfileApp() {
+        val profile = managedProfileHandle()
+        if (profile == null) {
+            toast("Profil kerja terdeteksi, tetapi OXC belum tersedia untuk dibuka dari sini.")
+            return
+        }
+        try {
+            crossProfileApps.startMainActivity(
+                ComponentName(packageName, MainActivity::class.java.name),
+                profile
+            )
+        } catch (e: Exception) {
+            toast(e.message ?: "Tidak bisa membuka OXC di Profil Kerja")
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -51,13 +84,15 @@ class MainActivity : Activity() {
     private fun showHome() {
         prepareScreen("OXC", "ONLYXCUAN  •  WORK PROFILE MANAGER")
 
-        val status = if (isWorkProfile) "PROFIL KERJA AKTIF" else "PROFIL KERJA BELUM DIBUAT"
+        val profileExists = hasManagedProfile()
+        val status = when { isWorkProfile -> "PROFIL KERJA AKTIF"; profileExists -> "PROFIL KERJA SUDAH DIBUAT"; else -> "PROFIL KERJA BELUM DIBUAT" }
         panel { box ->
             panelLabel(box, "STATUS PERANGKAT", 12f, muted, false)
             panelLabel(box, status, 20f, Color.WHITE)
             panelLabel(
                 box,
-                if (isWorkProfile) "Aplikasi ini berjalan di dalam Work Profile."
+                if (isWorkProfile) "OXC sedang berjalan di dalam Work Profile."
+                else if (profileExists) "Work Profile sudah terdeteksi pada perangkat ini."
                 else "Buat ruang aplikasi terpisah untuk memisahkan aplikasi kerja.",
                 12f, muted, false
             )
@@ -78,6 +113,9 @@ class MainActivity : Activity() {
                 ).show()
                 startActivity(Intent(Settings.ACTION_SETTINGS))
             }
+        } else if (profileExists) {
+            actionButton("Buka OXC di Profil Kerja") { openWorkProfileApp() }
+            actionButton("Pengaturan") { startActivity(Intent(Settings.ACTION_SETTINGS)) }
         } else {
             actionButton("Buat Profil Kerja") { createWorkProfile() }
             actionButton("Pengaturan") { startActivity(Intent(Settings.ACTION_SETTINGS)) }
