@@ -84,16 +84,20 @@ class MainActivity : Activity() {
     private fun showHome() {
         prepareScreen("OXC", "ONLYXCUAN  •  WORK PROFILE MANAGER")
 
-        val profileExists = hasManagedProfile()
-        val status = when { isWorkProfile -> "PROFIL KERJA AKTIF"; profileExists -> "PROFIL KERJA SUDAH DIBUAT"; else -> "PROFIL KERJA BELUM DIBUAT" }
+        val profileDetected = hasManagedProfile()
+        val status = when {
+            isWorkProfile -> "PROFIL KERJA AKTIF"
+            profileDetected -> "PROFIL KERJA TERDETEKSI"
+            else -> "STATUS PROFIL BELUM DAPAT DIVERIFIKASI"
+        }
         panel { box ->
             panelLabel(box, "STATUS PERANGKAT", 12f, muted, false)
             panelLabel(box, status, 20f, Color.WHITE)
             panelLabel(
                 box,
                 if (isWorkProfile) "OXC sedang berjalan di dalam Work Profile."
-                else if (profileExists) "Work Profile sudah terdeteksi pada perangkat ini."
-                else "Buat ruang aplikasi terpisah untuk memisahkan aplikasi kerja.",
+                else if (profileDetected) "Work Profile terdeteksi pada perangkat ini."
+                else "Android belum memberikan informasi yang cukup untuk memastikan apakah Work Profile sudah dibuat. Periksa pengaturan perangkat sebelum membuat profil baru.",
                 12f, muted, false
             )
         }
@@ -113,12 +117,13 @@ class MainActivity : Activity() {
                 ).show()
                 startActivity(Intent(Settings.ACTION_SETTINGS))
             }
-        } else if (profileExists) {
+        } else if (profileDetected) {
             actionButton("Buka OXC di Profil Kerja") { openWorkProfileApp() }
-            actionButton("Pengaturan") { startActivity(Intent(Settings.ACTION_SETTINGS)) }
+            actionButton("Pengaturan Android") { startActivity(Intent(Settings.ACTION_SETTINGS)) }
         } else {
-            actionButton("Buat Profil Kerja") { createWorkProfile() }
-            actionButton("Pengaturan") { startActivity(Intent(Settings.ACTION_SETTINGS)) }
+            actionButton("Periksa Pengaturan Profil") {
+                startActivity(Intent(Settings.ACTION_SETTINGS))
+            }
         }
 
         panel { box ->
