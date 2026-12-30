@@ -28,6 +28,7 @@ class MainActivity : Activity() {
     companion object {
         private const val ACTION_IMPORT = "com.onlyxcuan.work.action.IMPORT_APP"
         private const val ACTION_PICK_PERSONAL = "com.onlyxcuan.work.action.PICK_PERSONAL"
+        private const val ACTION_RECEIVE_APK = "com.onlyxcuan.work.action.RECEIVE_APK"
         private const val ACTION_OPEN_WORK_APPS = "com.onlyxcuan.work.action.OPEN_WORK_APPS"
         private const val ACTION_OPEN_WORK_PROFILE_CONTROLS = "com.onlyxcuan.work.action.OPEN_WORK_PROFILE_CONTROLS"
     }
@@ -121,7 +122,7 @@ class MainActivity : Activity() {
         if (!isWorkProfile && request?.action == ACTION_PICK_PERSONAL) { showPersonalPicker(); return }
         when (request?.action) {
             ACTION_IMPORT -> importPersonalPackage(request.getStringExtra("package"))
-            Intent.ACTION_SEND -> {
+            Intent.ACTION_SEND, ACTION_RECEIVE_APK -> {
                 @Suppress("DEPRECATION")
                 val sharedUri = request.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
                 if (sharedUri != null) installSelectedFile(sharedUri) else showAppManager()
@@ -156,6 +157,7 @@ class MainActivity : Activity() {
                 addCategory(Intent.CATEGORY_DEFAULT)
             }
             managerFilter.addAction(ACTION_OPEN_WORK_PROFILE_CONTROLS)
+            managerFilter.addAction(ACTION_RECEIVE_APK)
             val pickerFilter = android.content.IntentFilter(ACTION_PICK_PERSONAL).apply { addCategory(Intent.CATEGORY_DEFAULT) }
             dpm.addCrossProfileIntentFilter(admin, pickerFilter, DevicePolicyManager.FLAG_MANAGED_CAN_ACCESS_PARENT)
             val importFilter = android.content.IntentFilter(ACTION_IMPORT).apply { addCategory(Intent.CATEGORY_DEFAULT) }
@@ -836,12 +838,11 @@ class MainActivity : Activity() {
 
     private fun sendFileToWorkProfile(uri: Uri) {
         try {
-            val send = Intent(Intent.ACTION_SEND).apply {
-                type = "*/*"
+            val send = Intent(ACTION_RECEIVE_APK).apply {
+                addCategory(Intent.CATEGORY_DEFAULT)
                 putExtra(Intent.EXTRA_STREAM, uri)
                 clipData = android.content.ClipData.newUri(contentResolver, "APK atau XAPK", uri)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                setPackage(packageName)
             }
             // Do not wrap this package-scoped intent in Android's share sheet.
             // The personal bridge is disabled, so resolution must cross to Work.
