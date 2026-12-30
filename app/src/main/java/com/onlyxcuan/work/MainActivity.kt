@@ -142,6 +142,11 @@ class MainActivity : Activity() {
                 android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
                 android.content.pm.PackageManager.DONT_KILL_APP
             )
+            packageManager.setComponentEnabledSetting(
+                ComponentName(packageName, "$packageName.WorkApkReceiver"),
+                android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                android.content.pm.PackageManager.DONT_KILL_APP
+            )
             // Replace previously registered routes after updating the app.
             dpm.clearCrossProfileIntentFilters(admin)
             val shareFilter = android.content.IntentFilter(Intent.ACTION_SEND).apply {
@@ -157,7 +162,8 @@ class MainActivity : Activity() {
                 addCategory(Intent.CATEGORY_DEFAULT)
             }
             managerFilter.addAction(ACTION_OPEN_WORK_PROFILE_CONTROLS)
-            managerFilter.addAction(ACTION_RECEIVE_APK)
+            val apkFilter = android.content.IntentFilter(ACTION_RECEIVE_APK).apply { addCategory(Intent.CATEGORY_DEFAULT) }
+            dpm.addCrossProfileIntentFilter(admin, apkFilter, DevicePolicyManager.FLAG_MANAGED_CAN_ACCESS_PARENT)
             val pickerFilter = android.content.IntentFilter(ACTION_PICK_PERSONAL).apply { addCategory(Intent.CATEGORY_DEFAULT) }
             dpm.addCrossProfileIntentFilter(admin, pickerFilter, DevicePolicyManager.FLAG_PARENT_CAN_ACCESS_MANAGED)
             val importFilter = android.content.IntentFilter(ACTION_IMPORT).apply { addCategory(Intent.CATEGORY_DEFAULT) }
