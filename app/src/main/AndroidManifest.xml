@@ -39,10 +39,18 @@
                 <data android:mimeType="*/*" />
             </intent-filter>
             <intent-filter>
-                <action android:name="com.onlyxcuan.work.action.PICK_PERSONAL" />
                 <action android:name="com.onlyxcuan.work.action.IMPORT_APP" />
                 <action android:name="com.onlyxcuan.work.action.OPEN_WORK_APPS" />
                 <action android:name="com.onlyxcuan.work.action.OPEN_WORK_PROFILE_CONTROLS" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".PersonalPicker"
+            android:targetActivity=".MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.onlyxcuan.work.action.PICK_PERSONAL" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity-alias>
