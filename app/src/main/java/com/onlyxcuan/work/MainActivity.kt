@@ -151,7 +151,7 @@ class MainActivity : Activity() {
             dpm.addCrossProfileIntentFilter(
                 admin,
                 shareFilter,
-                DevicePolicyManager.FLAG_PARENT_CAN_ACCESS_MANAGED
+                DevicePolicyManager.FLAG_MANAGED_CAN_ACCESS_PARENT
             )
             val managerFilter = android.content.IntentFilter(ACTION_OPEN_WORK_APPS).apply {
                 addCategory(Intent.CATEGORY_DEFAULT)
@@ -159,13 +159,13 @@ class MainActivity : Activity() {
             managerFilter.addAction(ACTION_OPEN_WORK_PROFILE_CONTROLS)
             managerFilter.addAction(ACTION_RECEIVE_APK)
             val pickerFilter = android.content.IntentFilter(ACTION_PICK_PERSONAL).apply { addCategory(Intent.CATEGORY_DEFAULT) }
-            dpm.addCrossProfileIntentFilter(admin, pickerFilter, DevicePolicyManager.FLAG_MANAGED_CAN_ACCESS_PARENT)
+            dpm.addCrossProfileIntentFilter(admin, pickerFilter, DevicePolicyManager.FLAG_PARENT_CAN_ACCESS_MANAGED)
             val importFilter = android.content.IntentFilter(ACTION_IMPORT).apply { addCategory(Intent.CATEGORY_DEFAULT) }
-            dpm.addCrossProfileIntentFilter(admin, importFilter, DevicePolicyManager.FLAG_PARENT_CAN_ACCESS_MANAGED)
+            dpm.addCrossProfileIntentFilter(admin, importFilter, DevicePolicyManager.FLAG_MANAGED_CAN_ACCESS_PARENT)
             dpm.addCrossProfileIntentFilter(
                 admin,
                 managerFilter,
-                DevicePolicyManager.FLAG_PARENT_CAN_ACCESS_MANAGED
+                DevicePolicyManager.FLAG_MANAGED_CAN_ACCESS_PARENT
             )
         } catch (_: Exception) {
             // Keep the app usable if this Android build restricts custom routing.
