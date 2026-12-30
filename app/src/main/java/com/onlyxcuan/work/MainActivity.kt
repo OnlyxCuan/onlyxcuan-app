@@ -66,7 +66,7 @@ class MainActivity : Activity() {
             // Route through a DPM-approved cross-profile intent filter.
             // Unlike CrossProfileApps.startMainActivity, this does not require
             // the hidden launcher alias to remain enabled in the Work Profile.
-            startActivity(Intent(destination).setPackage(packageName).addCategory(Intent.CATEGORY_DEFAULT))
+            startActivity(Intent(destination).addCategory(Intent.CATEGORY_DEFAULT))
         } catch (e: Exception) {
             toast(e.message ?: "Tidak bisa membuka OXC di Work Profile.")
         }
@@ -82,36 +82,41 @@ class MainActivity : Activity() {
             // Personal OXC can open this manager screen across profiles.
             hideWorkProfileLauncherEntry()
         }
-        showSplash()
-        Handler(Looper.getMainLooper()).postDelayed({
-            if (isWorkProfile) {
-                when (intent?.action) {
-                    Intent.ACTION_SEND -> {
-                        @Suppress("DEPRECATION")
-                        val sharedUri = intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
-                        if (sharedUri != null) installSelectedFile(sharedUri) else showAppManager()
-                    }
-                    ACTION_OPEN_WORK_PROFILE_CONTROLS -> showProfileManager()
-                    else -> showAppManager()
-                }
-            } else {
-                showHome()
-            }
-        }, 900L)
+        if (isWorkProfile) {
+            handleWorkIntent(intent)
+        } else {
+            showSplash()
+            Handler(Looper.getMainLooper()).postDelayed({ showHome() }, 900L)
+        }
     }
 
     override fun onNewIntent(newIntent: Intent?) {
         super.onNewIntent(newIntent)
         setIntent(newIntent)
-        if (isWorkProfile && newIntent?.action == Intent.ACTION_SEND) {
-            @Suppress("DEPRECATION")
-            val sharedUri = newIntent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
-            if (sharedUri != null) installSelectedFile(sharedUri)
+        if (isWorkProfile) handleWorkIntent(newIntent)
+    }
+
+    private fun handleWorkIntent(request: Intent?) {
+        when (request?.action) {
+            Intent.ACTION_SEND -> {
+                @Suppress("DEPRECATION")
+                val sharedUri = request.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
+                if (sharedUri != null) installSelectedFile(sharedUri) else showAppManager()
+            }
+            ACTION_OPEN_WORK_PROFILE_CONTROLS -> showProfileManager()
+            else -> showAppManager()
         }
     }
 
     private fun configureCrossProfileSharing() {
         try {
+            // Enable the non-launcher bridge only inside the managed profile.
+            // Personal must not resolve its own bridge before Android forwards.
+            packageManager.setComponentEnabledSetting(
+                ComponentName(packageName, "$packageName.WorkBridge"),
+                android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                android.content.pm.PackageManager.DONT_KILL_APP
+            )
             val shareFilter = android.content.IntentFilter(Intent.ACTION_SEND).apply {
                 addCategory(Intent.CATEGORY_DEFAULT)
                 addDataType("*/*")
