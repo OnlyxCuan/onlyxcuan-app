@@ -30,6 +30,8 @@ class WorkBridgeUpdate : BroadcastReceiver() {
             )
             val filter = IntentFilter("com.onlyxcuan.work.action.OPEN_WORK_APPS").apply {
                 addAction("com.onlyxcuan.work.action.OPEN_WORK_PROFILE_CONTROLS")
+                addAction("com.onlyxcuan.work.action.RECEIVE_APK")
+                addAction("com.onlyxcuan.work.action.IMPORT_APP")
                 addCategory(Intent.CATEGORY_DEFAULT)
             }
             dpm.addCrossProfileIntentFilter(
