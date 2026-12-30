@@ -269,8 +269,15 @@ class MainActivity : Activity() {
             }
             actionButton("Kelola Profil Kerja  ›") { showProfileManager() }
         } else if (profileDetected) {
-            actionButton("Buka OXC di Profil Kerja  ›") { openWorkProfileApp() }
-            actionButton("Pengaturan Android  ›") { startActivity(Intent(Settings.ACTION_SETTINGS)) }
+            // Keep the complete management dashboard in Personal even when
+            // a Work Profile is detected. The Work Profile launcher alias
+            // remains hidden; these controls stay in the Personal OXC app.
+            actionButton("Kelola Aplikasi  ›") { showAppManager() }
+            actionButton("Instal APK / XAPK  ›") { chooseApk() }
+            actionButton("Pengaturan Android  ›") {
+                startActivity(Intent(Settings.ACTION_SETTINGS))
+            }
+            actionButton("Kelola Profil Kerja  ›") { showProfileManager() }
         } else {
             actionButton("Buat Profil Kerja  ›") { confirmCreateWorkProfile() }
             actionButton("Periksa Pengaturan Profil  ›") {
