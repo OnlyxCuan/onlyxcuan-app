@@ -442,42 +442,89 @@ class MainActivity : Activity() {
     }
 
     private fun installXapk(file: File) {
-        val extracted = File(cacheDir, "xapk_install").apply { deleteRecursively(); mkdirs() }
-        val apkFiles = mutableListOf<File>()
-        ZipInputStream(file.inputStream().buffered()).use { zip ->
-            while (true) {
-                val entry = zip.nextEntry ?: break
-                if (!entry.isDirectory && entry.name.endsWith(".apk", true)) {
-                    val safeName = entry.name.substringAfterLast('/').replace(Regex("[^A-Za-z0-9._-]"), "_")
-                    val out = File(extracted, "${apkFiles.size}_$safeName")
-                    FileOutputStream(out).use { output -> zip.copyTo(output) }
-                    apkFiles.add(out)
-                }
-                zip.closeEntry()
-            }
+        val extracted = File(cacheDir, "xapk_install").apply {
+            deleteRecursively()
+            mkdirs()
         }
-        if (apkFiles.isEmpty()) {
-            toast("XAPK ini tidak berisi file APK yang dapat dipasang.")
-            return
-        }
-        val installer = packageManager.packageInstaller
-        val sessionId = installer.createSession(PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL))
+        val extractedApks = mutableListOf<File>()
         try {
-            installer.openSession(sessionId).use { session ->
-                apkFiles.forEachIndexed { index, apk ->
-                    session.openWrite("split_$index.apk", 0, apk.length()).use { output ->
-                        apk.inputStream().use { input -> input.copyTo(output) }
-                        session.fsync(output)
+            ZipInputStream(file.inputStream().buffered()).use { zip ->
+                while (true) {
+                    val entry = zip.nextEntry ?: break
+                    if (!entry.isDirectory && entry.name.endsWith(".apk", true)) {
+                        val safeName = entry.name.substringAfterLast('/')
+                            .replace(Regex("[^A-Za-z0-9._-]"), "_")
+                        val out = File(extracted, "${extractedApks.size}_$safeName")
+                        FileOutputStream(out).use { output -> zip.copyTo(output) }
+                        if (out.length() == 0L) {
+                            throw IllegalArgumentException("File APK di dalam XAPK kosong: $safeName")
+                        }
+                        extractedApks.add(out)
                     }
+                    zip.closeEntry()
                 }
-                val callback = Intent(this, InstallResult::class.java)
-                val pending = PendingIntent.getBroadcast(this, sessionId, callback,
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
-                session.commit(pending.intentSender)
             }
-            toast("Permintaan pemasangan XAPK dikirim ke Android. Ikuti konfirmasi yang muncul.")
+
+            if (extractedApks.isEmpty()) {
+                toast("XAPK ini tidak berisi file APK yang dapat dipasang.")
+                return
+            }
+
+            // Parse every archive first. The base APK must be written as base.apk;
+            // feature/config splits must use their real split names.
+            val parsed = extractedApks.map { apk ->
+                val info = packageManager.getPackageArchiveInfo(apk.absolutePath, 0)
+                    ?: throw IllegalArgumentException("Isi XAPK bukan APK valid: ${apk.name}")
+                val splitName = if (Build.VERSION.SDK_INT >= 26) {
+                    info.applicationInfo?.splitName
+                } else null
+                Triple(apk, info.packageName, splitName)
+            }
+
+            val packageNames = parsed.map { it.second }.distinct()
+            if (packageNames.size != 1) {
+                throw IllegalArgumentException("XAPK berisi APK dari paket yang berbeda.")
+            }
+
+            val baseApks = parsed.filter { it.third.isNullOrBlank() }
+            if (baseApks.size != 1) {
+                throw IllegalArgumentException("XAPK harus berisi tepat satu base APK. Ditemukan: ${baseApks.size}.")
+            }
+
+            val splitNames = parsed.mapNotNull { it.third }
+            if (splitNames.distinct().size != splitNames.size) {
+                throw IllegalArgumentException("XAPK berisi nama split APK duplikat.")
+            }
+
+            val installer = packageManager.packageInstaller
+            val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
+            val sessionId = installer.createSession(params)
+            try {
+                installer.openSession(sessionId).use { session ->
+                    parsed.forEach { (apk, _, splitName) ->
+                        val sessionName = if (splitName.isNullOrBlank()) {
+                            "base.apk"
+                        } else {
+                            "split_${splitName}.apk"
+                        }
+                        session.openWrite(sessionName, 0, apk.length()).use { output ->
+                            apk.inputStream().use { input -> input.copyTo(output) }
+                            session.fsync(output)
+                        }
+                    }
+                    val callback = Intent(this, InstallResult::class.java)
+                    val pending = PendingIntent.getBroadcast(
+                        this, sessionId, callback,
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
+                    )
+                    session.commit(pending.intentSender)
+                }
+                toast("Permintaan pemasangan XAPK dikirim ke Android. Ikuti konfirmasi yang muncul.")
+            } catch (e: Exception) {
+                installer.abandonSession(sessionId)
+                throw e
+            }
         } catch (e: Exception) {
-            installer.abandonSession(sessionId)
             toast(e.message ?: "Gagal memproses XAPK.")
         }
     }
