@@ -11,7 +11,7 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
-import android.os.UserHandle
+import android.os.Process
 import android.os.UserManager
 import android.provider.Settings
 import android.view.Gravity
@@ -179,7 +179,7 @@ class MainActivity : Activity() {
 
 
     private fun requestProfileQuietMode(enableQuietMode: Boolean) {
-        val targetProfile = if (isWorkProfile) UserHandle.myUserHandle() else managedProfileHandle()
+        val targetProfile = if (isWorkProfile) Process.myUserHandle() else managedProfileHandle()
         if (targetProfile == null) {
             toast("Profil kerja belum bisa diakses oleh Android dari aplikasi ini.")
             return
