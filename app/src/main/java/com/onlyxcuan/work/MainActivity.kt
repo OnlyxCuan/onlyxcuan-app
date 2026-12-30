@@ -283,7 +283,7 @@ class MainActivity : Activity() {
         root.addView(menuTitle)
 
         if (isWorkProfile) {
-            actionButton("Kelola Aplikasi Work  ›") { openWorkProfileManager() }
+            actionButton("Kelola Aplikasi  ›") { showAppManager() }
             actionButton("Instal APK / XAPK  ›") { chooseApk() }
             actionButton("Pengaturan Android  ›") {
                 startActivity(Intent(Settings.ACTION_SETTINGS))
