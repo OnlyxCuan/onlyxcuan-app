@@ -25,6 +25,11 @@ import java.io.File
 
 class MainActivity : Activity() {
 
+    companion object {
+        private const val ACTION_OPEN_WORK_APPS = "com.onlyxcuan.work.action.OPEN_WORK_APPS"
+        private const val ACTION_OPEN_WORK_PROFILE_CONTROLS = "com.onlyxcuan.work.action.OPEN_WORK_PROFILE_CONTROLS"
+    }
+
     private val purple = Color.rgb(174, 105, 255)
     private val background = Color.rgb(12, 10, 18)
     private val surface = Color.rgb(29, 22, 40)
@@ -52,19 +57,18 @@ class MainActivity : Activity() {
     private fun hasManagedProfile(): Boolean =
         isWorkProfile || managedProfileHandle() != null
 
-    private fun openWorkProfileManager() {
-        val profile = managedProfileHandle()
-        if (profile == null) {
+    private fun openWorkProfileManager(destination: String = ACTION_OPEN_WORK_APPS) {
+        if (managedProfileHandle() == null) {
             toast("Profil Kerja belum bisa diakses. Pastikan OXC masih terpasang di Profil Kerja.")
             return
         }
         try {
-            crossProfileApps.startMainActivity(
-                ComponentName(packageName, MainActivity::class.java.name),
-                profile
-            )
+            // Route through a DPM-approved cross-profile intent filter.
+            // Unlike CrossProfileApps.startMainActivity, this does not require
+            // the hidden launcher alias to remain enabled in the Work Profile.
+            startActivity(Intent(destination).setPackage(packageName).addCategory(Intent.CATEGORY_DEFAULT))
         } catch (e: Exception) {
-            toast(e.message ?: "Tidak bisa membuka pengelola aplikasi Work Profile.")
+            toast(e.message ?: "Tidak bisa membuka OXC di Work Profile.")
         }
     }
 
@@ -81,14 +85,14 @@ class MainActivity : Activity() {
         showSplash()
         Handler(Looper.getMainLooper()).postDelayed({
             if (isWorkProfile) {
-                val sharedUri = if (intent?.action == Intent.ACTION_SEND) {
-                    @Suppress("DEPRECATION")
-                    intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
-                } else null
-                if (sharedUri != null) {
-                    installSelectedFile(sharedUri)
-                } else {
-                    showAppManager()
+                when (intent?.action) {
+                    Intent.ACTION_SEND -> {
+                        @Suppress("DEPRECATION")
+                        val sharedUri = intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
+                        if (sharedUri != null) installSelectedFile(sharedUri) else showAppManager()
+                    }
+                    ACTION_OPEN_WORK_PROFILE_CONTROLS -> showProfileManager()
+                    else -> showAppManager()
                 }
             } else {
                 showHome()
@@ -115,7 +119,16 @@ class MainActivity : Activity() {
             dpm.addCrossProfileIntentFilter(
                 admin,
                 shareFilter,
-                DevicePolicyManager.FLAG_MANAGED_CAN_ACCESS_PARENT
+                DevicePolicyManager.FLAG_PARENT_CAN_ACCESS_MANAGED
+            )
+            val managerFilter = android.content.IntentFilter(ACTION_OPEN_WORK_APPS).apply {
+                addCategory(Intent.CATEGORY_DEFAULT)
+            }
+            managerFilter.addAction(ACTION_OPEN_WORK_PROFILE_CONTROLS)
+            dpm.addCrossProfileIntentFilter(
+                admin,
+                managerFilter,
+                DevicePolicyManager.FLAG_PARENT_CAN_ACCESS_MANAGED
             )
         } catch (_: Exception) {
             // Keep the app usable if this Android build restricts custom routing.
@@ -307,7 +320,7 @@ class MainActivity : Activity() {
             actionButton("Pengaturan Android  ›") {
                 startActivity(Intent(Settings.ACTION_SETTINGS))
             }
-            actionButton("Kelola Profil Kerja  ›") { showProfileManager() }
+            actionButton("Kelola Profil Kerja  ›") { openWorkProfileManager(ACTION_OPEN_WORK_PROFILE_CONTROLS) }
         } else if (profileDetected) {
             // Keep the complete management dashboard in Personal even when
             // a Work Profile is detected. The Work Profile launcher alias
