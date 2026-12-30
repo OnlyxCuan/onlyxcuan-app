@@ -638,8 +638,8 @@ class MainActivity : Activity() {
                         .setNegativeButton("Batal", null)
                         .setPositiveButton("Impor") { _, _ ->
                             try {
-                                sharePersonalApk(pkg)
-                            } catch (_: Exception) { toast("Tidak bisa mengirim aplikasi ke profil kerja.") }
+                                startActivity(Intent(ACTION_IMPORT).addCategory(Intent.CATEGORY_DEFAULT).putExtra("package", pkg))
+                            } catch (e: Exception) { toast("Tidak bisa membuka pemasang Work: ${e.message}") }
                         }.show()
                 }
                 val button = root.getChildAt(root.childCount - 1)
@@ -683,9 +683,16 @@ class MainActivity : Activity() {
             if (dpm.installExistingPackage(admin, pkg)) {
                 toast("Aplikasi berhasil diimpor.")
                 showAppManager()
-            } else toast("Android tidak dapat mengimpor aplikasi ini.")
+                return
+            }
+            throw IllegalStateException("Android tidak mengizinkan pemasangan paket yang sudah ada.")
         } catch (e: Exception) {
-            toast("Impor ditolak: ${e.message ?: "tidak didukung Android"}")
+            val detail = e.message ?: e.javaClass.simpleName
+            InstallResult.save(this, "Impor gagal", detail)
+            AlertDialog.Builder(this)
+                .setTitle("Impor tidak didukung Android")
+                .setMessage("Perangkat menolak pemasangan langsung aplikasi dari profil pribadi.\\n\\n$detail\\n\\nGunakan Instal APK / XAPK dari profil kerja jika memiliki file APK.")
+                .setPositiveButton("OK", null).show()
         }
     }
 
