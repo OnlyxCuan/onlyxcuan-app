@@ -576,9 +576,15 @@ class MainActivity : Activity() {
                 throw IllegalArgumentException("XAPK harus berisi tepat satu base APK. Ditemukan: ${baseApks.size}.")
             }
 
-            val splitNames = parsed.mapNotNull { it.third }
-            if (splitNames.distinct().size != splitNames.size) {
-                throw IllegalArgumentException("XAPK berisi nama split APK duplikat.")
+            val duplicateSplits = parsed
+                .filter { !it.third.isNullOrBlank() }
+                .groupBy { it.third!! }
+                .filterValues { it.size > 1 }
+            if (duplicateSplits.isNotEmpty()) {
+                val details = duplicateSplits.entries.joinToString("; ") { (name, files) ->
+                    "$name (${files.joinToString { it.first.name }})"
+                }
+                throw IllegalArgumentException("Nama split APK bentrok: $details")
             }
 
             val installer = packageManager.packageInstaller
