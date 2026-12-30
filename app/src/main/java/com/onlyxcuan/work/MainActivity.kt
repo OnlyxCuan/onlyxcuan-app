@@ -11,6 +11,8 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.app.PendingIntent
 import android.content.pm.PackageInstaller
 import java.util.zip.ZipInputStream
@@ -69,8 +71,70 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        showHome()
+        showSplash()
+        Handler(Looper.getMainLooper()).postDelayed({
+            showHome()
+        }, 1300L)
     }
+
+    private fun showSplash() {
+        val splash = FrameLayout(this).apply {
+            setBackgroundColor(background)
+        }
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(28, 28, 28, 28)
+        }
+
+        val wordmark = TextView(this).apply {
+            text = "OXC"
+            textSize = 48f
+            letterSpacing = 0.16f
+            typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
+            setTextColor(Color.rgb(205, 165, 255))
+            gravity = Gravity.CENTER
+            setShadowLayer(22f, 0f, 0f, purple)
+        }
+        content.addView(wordmark, LinearLayout.LayoutParams(-1, -2))
+
+        val brand = TextView(this).apply {
+            text = "ONLYXCUAN"
+            textSize = 12f
+            letterSpacing = 0.28f
+            setTextColor(muted)
+            gravity = Gravity.CENTER
+        }
+        val brandParams = LinearLayout.LayoutParams(-1, -2)
+        brandParams.topMargin = 8
+        content.addView(brand, brandParams)
+
+        val progress = ProgressBar(this).apply {
+            isIndeterminate = true
+            indeterminateTintList = android.content.res.ColorStateList.valueOf(purple)
+        }
+        val progressParams = LinearLayout.LayoutParams(dp(38), dp(38))
+        progressParams.gravity = Gravity.CENTER
+        progressParams.topMargin = dp(30)
+        content.addView(progress, progressParams)
+
+        val loading = TextView(this).apply {
+            text = "MENYIAPKAN RUANG KERJA..."
+            textSize = 10f
+            letterSpacing = 0.12f
+            setTextColor(muted)
+            gravity = Gravity.CENTER
+        }
+        val loadingParams = LinearLayout.LayoutParams(-1, -2)
+        loadingParams.topMargin = dp(16)
+        content.addView(loading, loadingParams)
+
+        splash.addView(content, FrameLayout.LayoutParams(-1, -1))
+        setContentView(splash)
+    }
+
+    private fun dp(value: Int): Int =
+        (value * resources.displayMetrics.density).toInt()
 
     private fun prepareScreen(title: String, subtitle: String) {
         root = LinearLayout(this).apply {
