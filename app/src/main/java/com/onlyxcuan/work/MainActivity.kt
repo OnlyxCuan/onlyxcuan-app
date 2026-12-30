@@ -79,7 +79,7 @@ class MainActivity : Activity() {
 
     private fun showSplash() {
         val splash = FrameLayout(this).apply {
-            setBackgroundColor(background)
+            setBackgroundColor(this@MainActivity.background)
         }
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
