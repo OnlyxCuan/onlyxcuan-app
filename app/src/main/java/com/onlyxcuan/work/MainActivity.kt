@@ -11,6 +11,10 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
+import android.app.PendingIntent
+import android.content.pm.PackageInstaller
+import java.util.zip.ZipInputStream
+import java.io.FileOutputStream
 import android.provider.Settings
 import android.view.Gravity
 import android.view.View
@@ -248,7 +252,7 @@ class MainActivity : Activity() {
     private fun chooseApk() {
         startActivityForResult(
             Intent(Intent.ACTION_OPEN_DOCUMENT)
-                .setType("application/vnd.android.package-archive")
+                .setType("*/*")
                 .addCategory(Intent.CATEGORY_OPENABLE),
             1
         )
@@ -406,24 +410,75 @@ class MainActivity : Activity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == 1 && resultCode == RESULT_OK) {
-            data?.data?.let { install(it) }
+            data?.data?.let { installSelectedFile(it) }
         }
     }
 
-    private fun install(uri: Uri) {
+    private fun installSelectedFile(uri: Uri) {
         try {
-            val file = File(cacheDir, "instal.apk")
+            val name = contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)
+                ?.use { if (it.moveToFirst()) it.getString(0) else null } ?: "file.apk"
+            val safeName = name.substringAfterLast('/').replace(Regex("[^A-Za-z0-9._-]"), "_")
+            val temp = File(cacheDir, safeName)
             contentResolver.openInputStream(uri)!!.use { input ->
-                file.outputStream().use { output -> input.copyTo(output) }
+                FileOutputStream(temp).use { output -> input.copyTo(output) }
             }
-            val apkUri = Uri.parse("content://$packageName.apk/instal.apk")
-            startActivity(
-                Intent(Intent.ACTION_VIEW)
-                    .setDataAndType(apkUri, "application/vnd.android.package-archive")
-                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            )
+            when {
+                temp.name.endsWith(".apk", true) -> installSingleApk(temp)
+                temp.name.endsWith(".xapk", true) || temp.name.endsWith(".zip", true) -> installXapk(temp)
+                else -> toast("Pilih file APK atau XAPK.")
+            }
         } catch (e: Exception) {
-            toast(e.message ?: "Gagal membuka APK")
+            toast(e.message ?: "File tidak dapat dibaca.")
+        }
+    }
+
+    private fun installSingleApk(file: File) {
+        file.copyTo(File(cacheDir, "instal.apk"), overwrite = true)
+        val apkUri = Uri.parse("content://$packageName.apk/instal.apk")
+        startActivity(Intent(Intent.ACTION_VIEW)
+            .setDataAndType(apkUri, "application/vnd.android.package-archive")
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+    }
+
+    private fun installXapk(file: File) {
+        val extracted = File(cacheDir, "xapk_install").apply { deleteRecursively(); mkdirs() }
+        val apkFiles = mutableListOf<File>()
+        ZipInputStream(file.inputStream().buffered()).use { zip ->
+            while (true) {
+                val entry = zip.nextEntry ?: break
+                if (!entry.isDirectory && entry.name.endsWith(".apk", true)) {
+                    val safeName = entry.name.substringAfterLast('/').replace(Regex("[^A-Za-z0-9._-]"), "_")
+                    val out = File(extracted, "${apkFiles.size}_$safeName")
+                    FileOutputStream(out).use { output -> zip.copyTo(output) }
+                    apkFiles.add(out)
+                }
+                zip.closeEntry()
+            }
+        }
+        if (apkFiles.isEmpty()) {
+            toast("XAPK ini tidak berisi file APK yang dapat dipasang.")
+            return
+        }
+        val installer = packageManager.packageInstaller
+        val sessionId = installer.createSession(PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL))
+        try {
+            installer.openSession(sessionId).use { session ->
+                apkFiles.forEachIndexed { index, apk ->
+                    session.openWrite("split_$index.apk", 0, apk.length()).use { output ->
+                        apk.inputStream().use { input -> input.copyTo(output) }
+                        session.fsync(output)
+                    }
+                }
+                val callback = Intent(this, InstallResult::class.java)
+                val pending = PendingIntent.getBroadcast(this, sessionId, callback,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
+                session.commit(pending.intentSender)
+            }
+            toast("Permintaan pemasangan XAPK dikirim ke Android. Ikuti konfirmasi yang muncul.")
+        } catch (e: Exception) {
+            installer.abandonSession(sessionId)
+            toast(e.message ?: "Gagal memproses XAPK.")
         }
     }
 
