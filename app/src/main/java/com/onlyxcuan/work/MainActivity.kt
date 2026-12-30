@@ -828,7 +828,7 @@ class MainActivity : Activity() {
                 ?.use { if (it.moveToFirst()) it.getString(0) else null } ?: "file.apk"
             val safeName = name.substringAfterLast('/').replace(Regex("[^A-Za-z0-9._-]"), "_")
             InstallResult.save(this, "Membaca file", name)
-            val temp = File(cacheDir, safeName)
+            val temp = File(File(cacheDir, "incoming").apply { mkdirs() }, safeName)
             contentResolver.openInputStream(uri)!!.use { input ->
                 FileOutputStream(temp).use { output -> input.copyTo(output) }
             }
@@ -862,7 +862,8 @@ class MainActivity : Activity() {
 
     private fun installSingleApk(file: File) {
         InstallResult.save(this, "Menunggu konfirmasi", "APK biasa dibuka melalui pemasang Android. Hasil akhir diperiksa di sana.")
-        file.copyTo(File(cacheDir, "instal.apk"), overwrite = true)
+        val target = File(cacheDir, "instal.apk")
+        if (file.canonicalFile != target.canonicalFile) file.copyTo(target, overwrite = true)
         val apkUri = Uri.parse("content://$packageName.apk/instal.apk")
         startActivity(Intent(Intent.ACTION_VIEW)
             .setDataAndType(apkUri, "application/vnd.android.package-archive")
