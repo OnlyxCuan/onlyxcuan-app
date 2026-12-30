@@ -80,6 +80,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (isWorkProfile) {
+            packageManager.setComponentEnabledSetting(ComponentName(packageName, "$packageName.PersonalPicker"), android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED, android.content.pm.PackageManager.DONT_KILL_APP)
             // Existing profiles also need the cross-profile route; provisioning
             // callbacks do not run again when an installed app is updated.
             configureCrossProfileSharing()
