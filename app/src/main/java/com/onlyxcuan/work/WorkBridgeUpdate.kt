@@ -19,6 +19,11 @@ class WorkBridgeUpdate : BroadcastReceiver() {
             if (!dpm.isProfileOwnerApp(context.packageName)) return
             val admin = ComponentName(context, Admin::class.java)
             context.packageManager.setComponentEnabledSetting(
+                ComponentName(context.packageName, "${context.packageName}.LauncherActivity"),
+                PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                PackageManager.DONT_KILL_APP
+            )
+            context.packageManager.setComponentEnabledSetting(
                 ComponentName(context.packageName, "${context.packageName}.WorkBridge"),
                 PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
                 PackageManager.DONT_KILL_APP
