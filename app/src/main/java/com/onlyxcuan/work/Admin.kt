@@ -20,5 +20,17 @@ class Admin : DeviceAdminReceiver() {
             UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES
         )
         dpm.setProfileEnabled(admin)
+
+        // Keep OXC installed as the profile owner, but remove its launcher
+        // entry from the managed profile so only user-installed apps appear.
+        try {
+            context.packageManager.setComponentEnabledSetting(
+                ComponentName(context, MainActivity::class.java),
+                android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                android.content.pm.PackageManager.DONT_KILL_APP
+            )
+        } catch (_: Exception) {
+            // MainActivity also applies this rule when opened in the work profile.
+        }
     }
 }
