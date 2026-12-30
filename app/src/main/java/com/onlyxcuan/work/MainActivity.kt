@@ -16,235 +16,243 @@ import java.io.File
 
 class MainActivity : Activity() {
 
-    private val purple = Color.rgb(158, 96, 255)
-    private val bg = Color.rgb(18, 16, 24)
+    private val purple = Color.rgb(174, 105, 255)
+    private val background = Color.rgb(12, 10, 18)
+    private val surface = Color.rgb(29, 22, 40)
+    private val muted = Color.rgb(190, 174, 207)
+
     private lateinit var root: LinearLayout
     private lateinit var appList: LinearLayout
     private lateinit var search: EditText
 
-    private val dpm by lazy {
-        getSystemService(DevicePolicyManager::class.java)
-    }
-
-    private val admin by lazy {
-        ComponentName(this, Admin::class.java)
-    }
+    private val dpm by lazy { getSystemService(DevicePolicyManager::class.java) }
+    private val admin by lazy { ComponentName(this, Admin::class.java) }
+    private val isWorkProfile by lazy { dpm.isProfileOwnerApp(packageName) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        render()
+        showHome()
     }
 
-    private fun render() {
-        val managed = dpm.isProfileOwnerApp(packageName)
-
+    private fun prepareScreen(title: String, subtitle: String) {
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(32, 40, 32, 24)
-            setBackgroundColor(bg)
+            setPadding(24, 24, 24, 16)
+            setBackgroundColor(background)
         }
+        val scroll = ScrollView(this)
+        scroll.addView(root)
+        setContentView(scroll)
 
-        setContentView(root)
+        label(title, 28f, Color.WHITE)
+        label(subtitle, 13f, muted, false)
+    }
 
-        label("ONLYXCUAN", 30f)
-        label(
-            if (managed) "WORK PROFILE • AKTIF"
-            else "Ruang aplikasi terpisah",
-            14f
-        )
+    private fun showHome() {
+        prepareScreen("OXC", "ONLYXCUAN  •  WORK PROFILE MANAGER")
 
-        if (!managed) {
-            button("Buat profil kerja") {
-                try {
-                    startActivity(
-                        Intent(DevicePolicyManager.ACTION_PROVISION_MANAGED_PROFILE)
-                            .putExtra(
-                                DevicePolicyManager.EXTRA_PROVISIONING_DEVICE_ADMIN_COMPONENT_NAME,
-                                admin
-                            )
-                    )
-                } catch (e: Exception) {
-                    toast(e.message ?: "Profil tidak tersedia")
-                }
-            }
-            return
-        }
-
-        button("Instal APK") {
-            startActivityForResult(
-                Intent(Intent.ACTION_OPEN_DOCUMENT)
-                    .setType("application/vnd.android.package-archive")
-                    .addCategory(Intent.CATEGORY_OPENABLE),
-                1
+        val status = if (isWorkProfile) "PROFIL KERJA AKTIF" else "PROFIL KERJA BELUM DIBUAT"
+        panel {
+            label("STATUS PERANGKAT", 12f, muted, false)
+            label(status, 20f, Color.WHITE)
+            label(
+                if (isWorkProfile) "Aplikasi ini berjalan di dalam Work Profile."
+                else "Buat ruang aplikasi terpisah untuk memisahkan aplikasi kerja.",
+                12f, muted, false
             )
         }
 
-        button("Pengaturan aplikasi") {
-            startActivity(Intent(Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS))
+        label("MENU UTAMA", 17f, Color.WHITE)
+        if (isWorkProfile) {
+            actionButton("Kelola Aplikasi") { showAppManager() }
+            actionButton("Instal APK") { chooseApk() }
+            actionButton("Pengaturan Android") {
+                startActivity(Intent(Settings.ACTION_SETTINGS))
+            }
+            actionButton("Kelola Profil Kerja") {
+                Toast.makeText(
+                    this,
+                    "Pengaturan jeda dan penghapusan profil akan ditambahkan setelah kompatibilitas Android diuji.",
+                    Toast.LENGTH_LONG
+                ).show()
+                startActivity(Intent(Settings.ACTION_SETTINGS))
+            }
+        } else {
+            actionButton("Buat Profil Kerja") { createWorkProfile() }
+            actionButton("Pengaturan") { startActivity(Intent(Settings.ACTION_SETTINGS)) }
         }
 
-        label("APP MANAGER", 19f)
+        panel {
+            label("TENTANG OXC", 14f, Color.WHITE)
+            label("ONLYXCUAN Work Profile Manager", 12f, muted, false)
+            label("Dikembangkan oleh ONLYXCUAN", 11f, muted, false)
+        }
+
+        val contact = TextView(this).apply {
+            text = "Bantuan Telegram: @xyzstnic99"
+            textSize = 12f
+            setTextColor(purple)
+            setPadding(4, 18, 4, 12)
+            setOnClickListener {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/xyzstnic99")))
+            }
+        }
+        root.addView(contact)
+    }
+
+    private fun createWorkProfile() {
+        try {
+            startActivity(
+                Intent(DevicePolicyManager.ACTION_PROVISION_MANAGED_PROFILE)
+                    .putExtra(
+                        DevicePolicyManager.EXTRA_PROVISIONING_DEVICE_ADMIN_COMPONENT_NAME,
+                        admin
+                    )
+            )
+        } catch (e: Exception) {
+            toast(e.message ?: "Profil kerja tidak tersedia di perangkat ini")
+        }
+    }
+
+    private fun chooseApk() {
+        startActivityForResult(
+            Intent(Intent.ACTION_OPEN_DOCUMENT)
+                .setType("application/vnd.android.package-archive")
+                .addCategory(Intent.CATEGORY_OPENABLE),
+            1
+        )
+    }
+
+    private fun showAppManager() {
+        prepareScreen("Kelola Aplikasi", "Aplikasi yang tersedia di Work Profile")
+        actionButton("← Kembali ke Dashboard") { showHome() }
+        actionButton("Instal APK") { chooseApk() }
 
         search = EditText(this).apply {
             hint = "Cari aplikasi..."
-            setHintTextColor(Color.LTGRAY)
+            setHintTextColor(muted)
             setTextColor(Color.WHITE)
             setSingleLine(true)
-            setPadding(20, 12, 20, 12)
-            setBackgroundColor(Color.rgb(43, 38, 52))
+            setPadding(16, 12, 16, 12)
+            setBackgroundColor(surface)
         }
         root.addView(search)
 
-        val scroll = ScrollView(this)
-        appList = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-        }
-        scroll.addView(appList)
+        appList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        root.addView(appList)
 
-        root.addView(
-            scroll,
-            LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                0,
-                1f
-            )
-        )
-
-        search.addTextChangedListener(
-            object : android.text.TextWatcher {
-                override fun beforeTextChanged(
-                    s: CharSequence?, start: Int, count: Int, after: Int
-                ) {}
-
-                override fun onTextChanged(
-                    s: CharSequence?, start: Int, before: Int, count: Int
-                ) {
-                    loadApps(s.toString())
-                }
-
-                override fun afterTextChanged(s: android.text.Editable?) {}
+        search.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                loadApps(s.toString())
             }
-        )
-
+            override fun afterTextChanged(s: android.text.Editable?) {}
+        })
         loadApps()
-    }
-
-    private fun label(text: String, size: Float) {
-        root.addView(TextView(this).apply {
-            this.text = text
-            textSize = size
-            setTextColor(Color.WHITE)
-            setTypeface(null, Typeface.BOLD)
-            setPadding(0, 12, 0, 18)
-        })
-    }
-
-    private fun button(text: String, action: () -> Unit) {
-        root.addView(Button(this).apply {
-            this.text = text
-            setTextColor(Color.WHITE)
-            setBackgroundTintList(
-                android.content.res.ColorStateList.valueOf(purple)
-            )
-            setOnClickListener { action() }
-        })
     }
 
     private fun loadApps(filter: String = "") {
         appList.removeAllViews()
-
-        val intent = Intent(Intent.ACTION_MAIN)
-            .addCategory(Intent.CATEGORY_LAUNCHER)
-
+        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
         val apps = packageManager.queryIntentActivities(intent, 0)
             .filter { it.activityInfo.packageName != packageName }
             .distinctBy { it.activityInfo.packageName }
-            .filter {
-                it.loadLabel(packageManager).toString()
-                    .contains(filter, ignoreCase = true)
-            }
+            .filter { it.loadLabel(packageManager).toString().contains(filter, true) }
             .sortedBy { it.loadLabel(packageManager).toString() }
 
         if (apps.isEmpty()) {
-            appList.addView(TextView(this).apply {
-                text = "Tidak ada aplikasi ditemukan"
-                setTextColor(Color.LTGRAY)
-                setPadding(12, 24, 12, 24)
-            })
+            label("Tidak ada aplikasi ditemukan", 13f, muted, false)
             return
         }
 
         apps.forEach { info ->
             val pkg = info.activityInfo.packageName
-
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(12, 12, 12, 12)
-                setBackgroundColor(Color.rgb(35, 31, 43))
+                setPadding(10, 10, 10, 10)
+                setBackgroundColor(surface)
             }
-
-            val icon = ImageView(this).apply {
-                setImageDrawable(info.loadIcon(packageManager))
-            }
-
-            card.addView(icon, LinearLayout.LayoutParams(52, 52))
+            val icon = ImageView(this).apply { setImageDrawable(info.loadIcon(packageManager)) }
+            card.addView(icon, LinearLayout.LayoutParams(48, 48))
 
             val name = TextView(this).apply {
                 text = info.loadLabel(packageManager)
-                textSize = 16f
+                textSize = 14f
                 setTextColor(Color.WHITE)
-                setPadding(16, 0, 8, 0)
+                setPadding(12, 0, 6, 0)
             }
-
-            card.addView(
-                name,
-                LinearLayout.LayoutParams(0, -2, 1f)
-            )
+            card.addView(name, LinearLayout.LayoutParams(0, -2, 1f))
 
             val open = Button(this).apply {
                 text = "Buka"
                 setOnClickListener {
-                    packageManager.getLaunchIntentForPackage(pkg)?.let {
-                        startActivity(it)
-                    }
+                    packageManager.getLaunchIntentForPackage(pkg)?.let { startActivity(it) }
                 }
             }
-
             card.addView(open)
 
-            val uninstall = Button(this).apply {
+            val remove = Button(this).apply {
                 text = "Hapus"
                 setOnClickListener {
                     try {
-                        dpm.setUninstallBlocked(admin, pkg, false)
                         startActivity(
-                            Intent(
-                                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                                Uri.parse("package:$pkg")
-                            )
+                            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                Uri.parse("package:$pkg"))
                         )
-                    } catch (e: Exception) {
-                        toast("Tidak bisa membuka pengaturan aplikasi")
+                    } catch (_: Exception) {
+                        toast("Tidak bisa membuka detail aplikasi")
                     }
                 }
             }
-
-            card.addView(uninstall)
-
+            card.addView(remove)
             val params = LinearLayout.LayoutParams(-1, -2)
-            params.setMargins(0, 8, 0, 8)
+            params.setMargins(0, 6, 0, 6)
             appList.addView(card, params)
         }
     }
 
-    override fun onActivityResult(
-        requestCode: Int,
-        resultCode: Int,
-        data: Intent?
-    ) {
-        super.onActivityResult(requestCode, resultCode, data)
+    private fun panel(content: LinearLayout.() -> Unit) {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(16, 14, 16, 14)
+            setBackgroundColor(surface)
+        }
+        box.content()
+        val params = LinearLayout.LayoutParams(-1, -2)
+        params.setMargins(0, 10, 0, 18)
+        root.addView(box, params)
+    }
 
+    private fun label(
+        text: String,
+        size: Float,
+        color: Int = Color.WHITE,
+        bold: Boolean = true
+    ) {
+        root.addView(TextView(this).apply {
+            this.text = text
+            textSize = size
+            setTextColor(color)
+            if (bold) setTypeface(null, Typeface.BOLD)
+            setPadding(2, 7, 2, 7)
+        })
+    }
+
+    private fun actionButton(text: String, action: () -> Unit) {
+        val button = Button(this).apply {
+            this.text = text
+            setTextColor(Color.WHITE)
+            setBackgroundTintList(android.content.res.ColorStateList.valueOf(purple))
+            setOnClickListener { action() }
+        }
+        val params = LinearLayout.LayoutParams(-1, -2)
+        params.setMargins(0, 5, 0, 5)
+        root.addView(button, params)
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == 1 && resultCode == RESULT_OK) {
             data?.data?.let { install(it) }
         }
@@ -253,21 +261,13 @@ class MainActivity : Activity() {
     private fun install(uri: Uri) {
         try {
             val file = File(cacheDir, "instal.apk")
-
             contentResolver.openInputStream(uri)!!.use { input ->
-                file.outputStream().use { output ->
-                    input.copyTo(output)
-                }
+                file.outputStream().use { output -> input.copyTo(output) }
             }
-
             val apkUri = Uri.parse("content://$packageName.apk/instal.apk")
-
             startActivity(
                 Intent(Intent.ACTION_VIEW)
-                    .setDataAndType(
-                        apkUri,
-                        "application/vnd.android.package-archive"
-                    )
+                    .setDataAndType(apkUri, "application/vnd.android.package-archive")
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             )
         } catch (e: Exception) {
