@@ -9,8 +9,8 @@
     <application
         android:label="OXC"
         android:theme="@android:style/Theme.Material.NoActionBar"
-        android:icon="@drawable/ic_oxc"
-        android:roundIcon="@drawable/ic_oxc">
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher">
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
