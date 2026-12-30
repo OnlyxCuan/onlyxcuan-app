@@ -5,6 +5,7 @@ import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.os.UserManager
 
 class Admin : DeviceAdminReceiver() {
@@ -20,6 +21,21 @@ class Admin : DeviceAdminReceiver() {
             UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES
         )
         dpm.setProfileEnabled(admin)
+
+        // Allow APK/XAPK sharing from Personal into this managed profile.
+        try {
+            val shareFilter = IntentFilter(Intent.ACTION_SEND).apply {
+                addCategory(Intent.CATEGORY_DEFAULT)
+                addDataType("*/*")
+            }
+            dpm.addCrossProfileIntentFilter(
+                admin,
+                shareFilter,
+                DevicePolicyManager.FLAG_MANAGED_CAN_ACCESS_PARENT
+            )
+        } catch (_: Exception) {
+            // Android may already provide the standard cross-profile share route.
+        }
 
         // Keep OXC installed as the profile owner, but remove its launcher
         // entry from the managed profile so only user-installed apps appear.
