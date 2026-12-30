@@ -37,6 +37,7 @@ class MainActivity : Activity() {
 
     private var lastHomeProfileState: Boolean? = null
     private lateinit var root: LinearLayout
+    private fun rootOrNull(): TextView? = if (::root.isInitialized) root.tag as? TextView else null
     private lateinit var appList: LinearLayout
     private lateinit var search: EditText
 
@@ -93,6 +94,10 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        (rootOrNull())?.let { view ->
+            val prefs = getSharedPreferences("install_status", MODE_PRIVATE)
+            view.text = "Status instalasi: " + (prefs.getString("status", "Belum ada") ?: "Belum ada")
+        }
         if (!isWorkProfile && lastHomeProfileState != null && lastHomeProfileState != hasManagedProfile()) {
             showHome()
         }
@@ -332,6 +337,22 @@ class MainActivity : Activity() {
         if (isWorkProfile) {
             actionButton("Kelola Aplikasi  ›") { showAppManager() }
             actionButton("Instal APK / XAPK  ›") { chooseApk() }
+            val statusPrefs = getSharedPreferences("install_status", MODE_PRIVATE)
+            val statusView = TextView(this).apply {
+                text = "Status instalasi: " + (statusPrefs.getString("status", "Belum ada") ?: "Belum ada")
+                textSize = 13f
+                setTextColor(muted)
+                setPadding(dp(4), dp(12), dp(4), dp(8))
+                setOnClickListener {
+                    val prefs = getSharedPreferences("install_status", MODE_PRIVATE)
+                    AlertDialog.Builder(this@MainActivity)
+                        .setTitle(prefs.getString("status", "Status instalasi"))
+                        .setMessage(prefs.getString("detail", "Belum ada instalasi."))
+                        .setPositiveButton("Tutup", null).show()
+                }
+            }
+            root.addView(statusView)
+            root.tag = statusView
  
         } else if (profileDetected) {
             actionButton("Hapus Profil Kerja  ›") { confirmDeleteWorkProfile() }
@@ -704,9 +725,11 @@ class MainActivity : Activity() {
             return
         }
         try {
+            InstallResult.save(this, "Membaca file", "Menyiapkan APK/XAPK.")
             val name = contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)
                 ?.use { if (it.moveToFirst()) it.getString(0) else null } ?: "file.apk"
             val safeName = name.substringAfterLast('/').replace(Regex("[^A-Za-z0-9._-]"), "_")
+            InstallResult.save(this, "Membaca file", name)
             val temp = File(cacheDir, safeName)
             contentResolver.openInputStream(uri)!!.use { input ->
                 FileOutputStream(temp).use { output -> input.copyTo(output) }
@@ -714,9 +737,10 @@ class MainActivity : Activity() {
             when {
                 temp.name.endsWith(".apk", true) -> installSingleApk(temp)
                 temp.name.endsWith(".xapk", true) || temp.name.endsWith(".zip", true) -> installXapk(temp)
-                else -> toast("Pilih file APK atau XAPK.")
+                else -> throw IllegalArgumentException("Pilih file APK atau XAPK.")
             }
         } catch (e: Exception) {
+            InstallResult.save(this, "Instalasi gagal", e.message ?: "File tidak dapat dibaca.")
             toast(e.message ?: "File tidak dapat dibaca.")
         }
     }
@@ -738,6 +762,7 @@ class MainActivity : Activity() {
     }
 
     private fun installSingleApk(file: File) {
+        InstallResult.save(this, "Menunggu konfirmasi", "APK biasa dibuka melalui pemasang Android. Hasil akhir diperiksa di sana.")
         file.copyTo(File(cacheDir, "instal.apk"), overwrite = true)
         val apkUri = Uri.parse("content://$packageName.apk/instal.apk")
         startActivity(Intent(Intent.ACTION_VIEW)
@@ -752,6 +777,7 @@ class MainActivity : Activity() {
         }
         val extractedApks = mutableListOf<File>()
         try {
+            InstallResult.save(this, "Memeriksa XAPK", file.name)
             // XAPK is a ZIP archive. ZipFile reads each entry independently,
             // avoiding stream-boundary issues when extracting large APK entries.
             java.util.zip.ZipFile(file).use { archive ->
@@ -827,6 +853,7 @@ class MainActivity : Activity() {
                 throw IllegalArgumentException("Nama split APK bentrok: $details")
             }
 
+            InstallResult.save(this, "Menyiapkan pemasangan", basePackageName)
             val installer = packageManager.packageInstaller
             val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
             val sessionId = installer.createSession(params)
@@ -844,6 +871,7 @@ class MainActivity : Activity() {
                         this, sessionId, callback,
                         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
                     )
+                    InstallResult.save(this, "Dikirim ke Android", basePackageName)
                     session.commit(pending.intentSender)
                 }
                 toast("Permintaan pemasangan XAPK dikirim ke Android. Ikuti konfirmasi yang muncul.")
@@ -852,6 +880,7 @@ class MainActivity : Activity() {
                 throw e
             }
         } catch (e: Exception) {
+            InstallResult.save(this, "Instalasi gagal", e.message ?: "Gagal memproses XAPK.")
             toast(e.message ?: "Gagal memproses XAPK.")
         }
     }
