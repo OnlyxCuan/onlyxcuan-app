@@ -312,8 +312,10 @@ class MainActivity : Activity() {
             // Keep the complete management dashboard in Personal even when
             // a Work Profile is detected. The Work Profile launcher alias
             // remains hidden; these controls stay in the Personal OXC app.
-            actionButton("Kelola Aplikasi Work  ›") { openWorkProfileManager() }
-            actionButton("Instal APK / XAPK  ›") { chooseApk() }
+            actionButton("Kelola Aplikasi Work Profile  ›") { openWorkProfileManager() }
+            // APK selection must happen from the Work Profile activity so Android
+            // installs the package into that profile, never into Personal.
+            actionButton("Instal APK / XAPK ke Work Profile  ›") { openWorkProfileManager() }
             actionButton("Pengaturan Android  ›") {
                 startActivity(Intent(Settings.ACTION_SETTINGS))
             }
@@ -500,8 +502,13 @@ class MainActivity : Activity() {
 
     private fun showAppManager() {
         prepareScreen("Kelola Aplikasi", "Aplikasi yang tersedia di Work Profile")
-        actionButton("← Kembali ke Dashboard") { showHome() }
-        actionButton("Instal APK") { chooseApk() }
+        if (isWorkProfile) {
+            actionButton("Tutup Pengelola") { finish() }
+            actionButton("Instal APK / XAPK ke Work Profile") { chooseApk() }
+        } else {
+            actionButton("← Kembali ke Dashboard") { showHome() }
+            actionButton("Buka Pengelola Work Profile") { openWorkProfileManager() }
+        }
 
         search = EditText(this).apply {
             hint = "Cari aplikasi..."
