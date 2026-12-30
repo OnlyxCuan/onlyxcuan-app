@@ -26,6 +26,8 @@ import java.io.File
 class MainActivity : Activity() {
 
     companion object {
+        private const val ACTION_IMPORT = "com.onlyxcuan.work.action.IMPORT_APP"
+        private const val ACTION_PICK_PERSONAL = "com.onlyxcuan.work.action.PICK_PERSONAL"
         private const val ACTION_OPEN_WORK_APPS = "com.onlyxcuan.work.action.OPEN_WORK_APPS"
         private const val ACTION_OPEN_WORK_PROFILE_CONTROLS = "com.onlyxcuan.work.action.OPEN_WORK_PROFILE_CONTROLS"
     }
@@ -84,6 +86,9 @@ class MainActivity : Activity() {
             // Personal OXC can open this manager screen across profiles.
             showWorkProfileLauncherEntry()
         }
+        if (!isWorkProfile) {
+            packageManager.setComponentEnabledSetting(ComponentName(packageName, "$packageName.WorkBridge"), android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED, android.content.pm.PackageManager.DONT_KILL_APP)
+        }
         if (isWorkProfile) {
             handleWorkIntent(intent)
         } else {
@@ -110,7 +115,9 @@ class MainActivity : Activity() {
     }
 
     private fun handleWorkIntent(request: Intent?) {
+        if (!isWorkProfile && request?.action == ACTION_PICK_PERSONAL) { showPersonalPicker(); return }
         when (request?.action) {
+            ACTION_IMPORT -> importPersonalPackage(request.getStringExtra("package"))
             Intent.ACTION_SEND -> {
                 @Suppress("DEPRECATION")
                 val sharedUri = request.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
@@ -144,6 +151,10 @@ class MainActivity : Activity() {
                 addCategory(Intent.CATEGORY_DEFAULT)
             }
             managerFilter.addAction(ACTION_OPEN_WORK_PROFILE_CONTROLS)
+            val pickerFilter = android.content.IntentFilter(ACTION_PICK_PERSONAL).apply { addCategory(Intent.CATEGORY_DEFAULT) }
+            dpm.addCrossProfileIntentFilter(admin, pickerFilter, DevicePolicyManager.FLAG_PARENT_CAN_ACCESS_MANAGED)
+            val importFilter = android.content.IntentFilter(ACTION_IMPORT).apply { addCategory(Intent.CATEGORY_DEFAULT) }
+            dpm.addCrossProfileIntentFilter(admin, importFilter, DevicePolicyManager.FLAG_MANAGED_CAN_ACCESS_PARENT)
             dpm.addCrossProfileIntentFilter(
                 admin,
                 managerFilter,
@@ -337,6 +348,7 @@ class MainActivity : Activity() {
         if (isWorkProfile) {
             actionButton("Kelola Aplikasi  ›") { showAppManager() }
             actionButton("Instal APK / XAPK  ›") { chooseApk() }
+            actionButton("Impor Aplikasi Personal  ›") { try { startActivity(Intent(ACTION_PICK_PERSONAL).addCategory(Intent.CATEGORY_DEFAULT)) } catch (_: Exception) { toast("Buka OXC di profil pribadi untuk memilih aplikasi.") } }
             val statusPrefs = getSharedPreferences("install_status", MODE_PRIVATE)
             val statusView = TextView(this).apply {
                 text = "Status instalasi: " + (statusPrefs.getString("status", "Belum ada") ?: "Belum ada")
@@ -355,6 +367,7 @@ class MainActivity : Activity() {
             root.tag = statusView
  
         } else if (profileDetected) {
+            actionButton("Impor Aplikasi ke Work  ›") { showPersonalPicker() }
             actionButton("Hapus Profil Kerja  ›") { confirmDeleteWorkProfile() }
             actionButton("Pengaturan Android  ›") {
                 startActivity(Intent(Settings.ACTION_SETTINGS))
@@ -589,6 +602,55 @@ class MainActivity : Activity() {
             override fun afterTextChanged(s: android.text.Editable?) {}
         })
         loadApps()
+    }
+
+    private fun showPersonalPicker() {
+        if (isWorkProfile) return
+        prepareScreen("Impor Aplikasi", "Pilih aplikasi dari profil pribadi untuk dipasang di profil kerja.")
+        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        root.addView(list)
+        fun render(filter: String) {
+            list.removeAllViews()
+            val apps = packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
+                .filter { it.activityInfo.packageName != packageName }
+                .distinctBy { it.activityInfo.packageName }
+                .filter { it.loadLabel(packageManager).toString().contains(filter, true) }
+                .sortedBy { it.loadLabel(packageManager).toString() }
+            apps.forEach { info ->
+                val pkg = info.activityInfo.packageName
+                actionButton(info.loadLabel(packageManager).toString() + "  ›") {
+                    AlertDialog.Builder(this).setTitle("Impor aplikasi?")
+                        .setMessage("Aplikasi akan dipasang di profil kerja tanpa menyalin akun atau data.")
+                        .setNegativeButton("Batal", null)
+                        .setPositiveButton("Impor") { _, _ ->
+                            try {
+                                startActivity(Intent(ACTION_IMPORT).addCategory(Intent.CATEGORY_DEFAULT).putExtra("package", pkg))
+                            } catch (_: Exception) { toast("Tidak bisa mengirim aplikasi ke profil kerja.") }
+                        }.show()
+                }
+            }
+        }
+        val input = EditText(this).apply { hint = "Cari aplikasi"; setTextColor(Color.WHITE) }
+        root.addView(input, root.indexOfChild(list))
+        input.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) { render(s.toString()) }
+            override fun afterTextChanged(s: android.text.Editable?) {}
+        })
+        render("")
+        actionButton("← Kembali") { showHome() }
+    }
+
+    private fun importPersonalPackage(pkg: String?) {
+        if (!isWorkProfile || pkg.isNullOrBlank() || pkg == packageName) return
+        try {
+            if (dpm.installExistingPackage(admin, pkg)) {
+                toast("Aplikasi berhasil diimpor.")
+                showAppManager()
+            } else toast("Android tidak dapat mengimpor aplikasi ini.")
+        } catch (e: Exception) {
+            toast("Impor ditolak: ${e.message ?: "tidak didukung Android"}")
+        }
     }
 
     private fun loadApps(filter: String = "") {
