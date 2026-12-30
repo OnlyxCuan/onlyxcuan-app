@@ -85,7 +85,7 @@ class MainActivity : Activity() {
     private fun hideWorkProfileLauncherEntry() {
         try {
             packageManager.setComponentEnabledSetting(
-                ComponentName(this, LauncherActivity::class.java),
+                ComponentName(packageName, "$packageName.LauncherActivity"),
                 android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
                 android.content.pm.PackageManager.DONT_KILL_APP
             )
