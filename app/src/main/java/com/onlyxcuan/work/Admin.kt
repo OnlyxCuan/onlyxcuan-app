@@ -22,6 +22,9 @@ class Admin : DeviceAdminReceiver() {
         )
         dpm.setProfileEnabled(admin)
 
+        // Register the Personal-to-Work bridge for newly created profiles.
+        WorkBridgeUpdate.configure(context)
+
         // Allow APK/XAPK sharing from Personal into this managed profile.
         try {
             val shareFilter = IntentFilter(Intent.ACTION_SEND).apply {
