@@ -41,9 +41,18 @@
             <intent-filter>
                 <action android:name="com.onlyxcuan.work.action.PICK_PERSONAL" />
                 <action android:name="com.onlyxcuan.work.action.IMPORT_APP" />
-                <action android:name="com.onlyxcuan.work.action.RECEIVE_APK" />
                 <action android:name="com.onlyxcuan.work.action.OPEN_WORK_APPS" />
                 <action android:name="com.onlyxcuan.work.action.OPEN_WORK_PROFILE_CONTROLS" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".WorkApkReceiver"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.onlyxcuan.work.action.RECEIVE_APK" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity-alias>
