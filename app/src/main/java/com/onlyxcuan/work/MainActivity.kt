@@ -133,7 +133,7 @@ class MainActivity : Activity() {
             dpm.addCrossProfileIntentFilter(
                 admin,
                 shareFilter,
-                DevicePolicyManager.FLAG_PARENT_CAN_ACCESS_MANAGED
+                DevicePolicyManager.FLAG_MANAGED_CAN_ACCESS_PARENT
             )
             val managerFilter = android.content.IntentFilter(ACTION_OPEN_WORK_APPS).apply {
                 addCategory(Intent.CATEGORY_DEFAULT)
@@ -142,7 +142,7 @@ class MainActivity : Activity() {
             dpm.addCrossProfileIntentFilter(
                 admin,
                 managerFilter,
-                DevicePolicyManager.FLAG_PARENT_CAN_ACCESS_MANAGED
+                DevicePolicyManager.FLAG_MANAGED_CAN_ACCESS_PARENT
             )
         } catch (_: Exception) {
             // Keep the app usable if this Android build restricts custom routing.
