@@ -627,7 +627,7 @@ class MainActivity : Activity() {
                         .setNegativeButton("Batal", null)
                         .setPositiveButton("Impor") { _, _ ->
                             try {
-                                startActivity(Intent(ACTION_IMPORT).addCategory(Intent.CATEGORY_DEFAULT).putExtra("package", pkg))
+                                sharePersonalApk(pkg)
                             } catch (_: Exception) { toast("Tidak bisa mengirim aplikasi ke profil kerja.") }
                         }.show()
                 }
@@ -645,6 +645,25 @@ class MainActivity : Activity() {
         })
         render("")
         actionButton("← Kembali") { showHome() }
+    }
+
+    private fun sharePersonalApk(pkg: String) {
+        try {
+            val info = packageManager.getApplicationInfo(pkg, 0)
+            val splits = info.splitSourceDirs ?: emptyArray()
+            val file = File(cacheDir, if (splits.isEmpty()) "personal.apk" else "personal.xapk")
+            if (splits.isEmpty()) File(info.sourceDir).copyTo(file, overwrite = true)
+            else java.util.zip.ZipOutputStream(FileOutputStream(file)).use { zip ->
+                (listOf(info.sourceDir) + splits.toList()).forEachIndexed { index, path ->
+                    zip.putNextEntry(java.util.zip.ZipEntry(if (index == 0) "base.apk" else "split${index}.apk"))
+                    File(path).inputStream().use { it.copyTo(zip) }
+                    zip.closeEntry()
+                }
+            }
+            sendFileToWorkProfile(Uri.parse("content://$packageName.apk/${file.name}"))
+        } catch (e: Exception) {
+            toast("APK tidak bisa disalin: ${e.message}")
+        }
     }
 
     private fun importPersonalPackage(pkg: String?) {
