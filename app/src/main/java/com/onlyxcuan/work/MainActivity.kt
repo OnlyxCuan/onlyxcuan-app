@@ -332,7 +332,7 @@ class MainActivity : Activity() {
             actionButton("Pengaturan Android  ›") {
                 startActivity(Intent(Settings.ACTION_SETTINGS))
             }
-            actionButton("Kelola Profil Kerja  ›") { showProfileManager() }
+            actionButton("Kelola Profil Kerja  ›") { openWorkProfileManager(ACTION_OPEN_WORK_PROFILE_CONTROLS) }
         } else {
             actionButton("Buat Profil Kerja  ›") { confirmCreateWorkProfile() }
             actionButton("Periksa Pengaturan Profil  ›") {
