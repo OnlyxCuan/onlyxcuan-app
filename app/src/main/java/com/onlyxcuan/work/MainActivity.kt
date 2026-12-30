@@ -151,60 +151,172 @@ class MainActivity : Activity() {
     }
 
     private fun showHome() {
-        prepareScreen("OXC", "ONLYXCUAN  •  WORK PROFILE MANAGER")
+        prepareScreen("", "")
 
         val profileDetected = hasManagedProfile()
         val status = when {
             isWorkProfile -> "PROFIL KERJA AKTIF"
             profileDetected -> "PROFIL KERJA TERDETEKSI"
-            else -> "STATUS PROFIL BELUM DAPAT DIVERIFIKASI"
+            else -> "STATUS BELUM DAPAT DIVERIFIKASI"
         }
-        panel { box ->
-            panelLabel(box, "STATUS PERANGKAT", 12f, muted, false)
-            panelLabel(box, status, 20f, Color.WHITE)
-            panelLabel(
-                box,
-                if (isWorkProfile) "OXC sedang berjalan di dalam Work Profile."
-                else if (profileDetected) "Work Profile terdeteksi pada perangkat ini."
-                else "Android belum memberikan informasi yang cukup untuk memastikan apakah Work Profile sudah dibuat. Periksa pengaturan perangkat sebelum membuat profil baru.",
-                12f, muted, false
-            )
+        val statusDetail = when {
+            isWorkProfile -> "OXC berjalan di dalam Work Profile."
+            profileDetected -> "Work Profile ditemukan pada perangkat ini."
+            else -> "Android belum memberikan informasi yang cukup untuk memastikan status profil."
         }
+        val installedApps = try {
+            packageManager.queryIntentActivities(
+                Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0
+            ).count { it.activityInfo.packageName != packageName }
+        } catch (_: Exception) { 0 }
 
-        label("MENU UTAMA", 17f, Color.WHITE)
+        val hero = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(22), dp(20), dp(22))
+            background = roundedBackground(Color.rgb(35, 23, 52), 22, Color.rgb(100, 62, 140))
+        }
+        val brand = TextView(this).apply {
+            text = "ONLYXCUAN  /  WORKSPACE"
+            textSize = 10f
+            letterSpacing = 0.18f
+            setTextColor(Color.rgb(211, 178, 255))
+        }
+        hero.addView(brand)
+        val heading = TextView(this).apply {
+            text = "OXC Work"
+            textSize = 30f
+            typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
+            setTextColor(Color.WHITE)
+            setPadding(0, dp(5), 0, dp(3))
+        }
+        hero.addView(heading)
+        val tagline = TextView(this).apply {
+            text = "Kelola ruang kerja digital Anda."
+            textSize = 13f
+            setTextColor(muted)
+        }
+        hero.addView(tagline)
+        val statusChip = TextView(this).apply {
+            text = "●  $status"
+            textSize = 10f
+            letterSpacing = 0.04f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.rgb(220, 197, 255))
+            setPadding(dp(11), dp(9), dp(11), dp(9))
+            background = roundedBackground(Color.rgb(54, 38, 72), 30)
+        }
+        val chipParams = LinearLayout.LayoutParams(-2, -2)
+        chipParams.topMargin = dp(17)
+        hero.addView(statusChip, chipParams)
+        val detail = TextView(this).apply {
+            text = statusDetail
+            textSize = 11f
+            setTextColor(muted)
+            setPadding(0, dp(10), 0, 0)
+        }
+        hero.addView(detail)
+        root.addView(hero, LinearLayout.LayoutParams(-1, -2))
+
+        val statsTitle = TextView(this).apply {
+            text = "RINGKASAN"
+            textSize = 11f
+            letterSpacing = 0.14f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(muted)
+            setPadding(2, dp(22), 2, dp(9))
+        }
+        root.addView(statsTitle)
+
+        val stats = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+        }
+        stats.addView(statTile("APLIKASI", installedApps.toString(), "Terdeteksi"), LinearLayout.LayoutParams(0, dp(100), 1f).apply { marginEnd = dp(7) })
+        stats.addView(statTile("WORK PROFILE", if (profileDetected || isWorkProfile) "AKTIF" else "—", if (isWorkProfile) "Sedang digunakan" else "Status perangkat"), LinearLayout.LayoutParams(0, dp(100), 1f).apply { marginStart = dp(7) })
+        root.addView(stats)
+
+        val menuTitle = TextView(this).apply {
+            text = "MENU UTAMA"
+            textSize = 11f
+            letterSpacing = 0.14f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(muted)
+            setPadding(2, dp(22), 2, dp(9))
+        }
+        root.addView(menuTitle)
+
         if (isWorkProfile) {
-            actionButton("Kelola Aplikasi") { showAppManager() }
-            actionButton("Instal APK") { chooseApk() }
-            actionButton("Pengaturan Android") {
+            actionButton("Kelola Aplikasi  ›") { showAppManager() }
+            actionButton("Instal APK / XAPK  ›") { chooseApk() }
+            actionButton("Pengaturan Android  ›") {
                 startActivity(Intent(Settings.ACTION_SETTINGS))
             }
-            actionButton("Kelola Profil Kerja") { showProfileManager() }
+            actionButton("Kelola Profil Kerja  ›") { showProfileManager() }
         } else if (profileDetected) {
-            actionButton("Buka OXC di Profil Kerja") { openWorkProfileApp() }
-            actionButton("Pengaturan Android") { startActivity(Intent(Settings.ACTION_SETTINGS)) }
+            actionButton("Buka OXC di Profil Kerja  ›") { openWorkProfileApp() }
+            actionButton("Pengaturan Android  ›") { startActivity(Intent(Settings.ACTION_SETTINGS)) }
         } else {
-            actionButton("Buat Profil Kerja") { confirmCreateWorkProfile() }
-            actionButton("Periksa Pengaturan Profil") {
+            actionButton("Buat Profil Kerja  ›") { confirmCreateWorkProfile() }
+            actionButton("Periksa Pengaturan Profil  ›") {
                 startActivity(Intent(Settings.ACTION_SETTINGS))
             }
         }
 
-        panel { box ->
-            panelLabel(box, "TENTANG OXC", 14f, Color.WHITE)
-            panelLabel(box, "ONLYXCUAN Work Profile Manager", 12f, muted, false)
-            panelLabel(box, "Dikembangkan oleh ONLYXCUAN", 11f, muted, false)
+        val footer = TextView(this).apply {
+            text = "ONLYXCUAN  •  PREMIUM WORKSPACE\\n© 2026 ONLYXCUAN. All Rights Reserved.\\nDeveloped by ONLYXCUAN"
+            textSize = 10f
+            gravity = Gravity.CENTER
+            setTextColor(muted)
+            setPadding(0, dp(25), 0, dp(12))
+            setLineSpacing(dp(4).toFloat(), 1f)
         }
+        root.addView(footer, LinearLayout.LayoutParams(-1, -2))
 
         val contact = TextView(this).apply {
             text = "Bantuan Telegram: @xyzstnic99"
             textSize = 12f
+            gravity = Gravity.CENTER
             setTextColor(purple)
-            setPadding(4, 18, 4, 12)
+            setPadding(4, dp(8), 4, dp(18))
             setOnClickListener {
                 startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/xyzstnic99")))
             }
         }
         root.addView(contact)
+    }
+
+    private fun roundedBackground(color: Int, radiusDp: Int, strokeColor: Int? = null): android.graphics.drawable.GradientDrawable =
+        android.graphics.drawable.GradientDrawable().apply {
+            setColor(color)
+            cornerRadius = dp(radiusDp).toFloat()
+            if (strokeColor != null) setStroke(dp(1), strokeColor)
+        }
+
+    private fun statTile(title: String, value: String, detail: String): View {
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(13), dp(12), dp(13), dp(12))
+            background = roundedBackground(surface, 17, Color.rgb(65, 49, 82))
+            addView(TextView(this@MainActivity).apply {
+                text = title
+                textSize = 9f
+                letterSpacing = 0.08f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(muted)
+            })
+            addView(TextView(this@MainActivity).apply {
+                text = value
+                textSize = 19f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(Color.WHITE)
+                setPadding(0, dp(4), 0, dp(2))
+            })
+            addView(TextView(this@MainActivity).apply {
+                text = detail
+                textSize = 9f
+                setTextColor(muted)
+            })
+        }
     }
 
     private fun showProfileManager() {
