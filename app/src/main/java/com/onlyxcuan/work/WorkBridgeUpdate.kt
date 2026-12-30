@@ -33,14 +33,14 @@ class WorkBridgeUpdate : BroadcastReceiver() {
                 addCategory(Intent.CATEGORY_DEFAULT)
             }
             dpm.addCrossProfileIntentFilter(
-                admin, filter, DevicePolicyManager.FLAG_PARENT_CAN_ACCESS_MANAGED
+                admin, filter, DevicePolicyManager.FLAG_MANAGED_CAN_ACCESS_PARENT
             )
             val share = IntentFilter(Intent.ACTION_SEND).apply {
                 addCategory(Intent.CATEGORY_DEFAULT)
                 addDataType("*/*")
             }
             dpm.addCrossProfileIntentFilter(
-                admin, share, DevicePolicyManager.FLAG_PARENT_CAN_ACCESS_MANAGED
+                admin, share, DevicePolicyManager.FLAG_MANAGED_CAN_ACCESS_PARENT
             )
         }
     }
