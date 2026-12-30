@@ -11,8 +11,6 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
-import android.os.Process
-import android.os.UserManager
 import android.provider.Settings
 import android.view.Gravity
 import android.view.View
@@ -34,7 +32,6 @@ class MainActivity : Activity() {
     private val admin by lazy { ComponentName(this, Admin::class.java) }
     private val isWorkProfile by lazy { dpm.isProfileOwnerApp(packageName) }
     private val crossProfileApps by lazy { getSystemService(CrossProfileApps::class.java) }
-    private val userManager by lazy { getSystemService(UserManager::class.java) }
 
     private fun managedProfileHandle(): android.os.UserHandle? {
         if (Build.VERSION.SDK_INT < 35) return null
@@ -158,12 +155,12 @@ class MainActivity : Activity() {
         panel { box ->
             panelLabel(
                 box,
-                "Android membatasi aplikasi biasa untuk mengubah Quiet Mode. Gunakan kontrol Profil Kerja bawaan Android agar status jeda dan lanjutkan tetap dikelola oleh sistem.",
+                "Untuk menjaga keamanan, OXC tidak memaksa perubahan status profil. Gunakan tombol Profil Kerja di panel Pengaturan Cepat Android atau kontrol profil kerja di Pengaturan.",
                 12f, muted, false
             )
         }
-        actionButton("Jeda Profil") { requestProfileQuietMode(true) }
-        actionButton("Lanjutkan Profil") { requestProfileQuietMode(false) }
+        actionButton("Panduan Jeda Profil") { requestProfileQuietMode(true) }
+        actionButton("Panduan Lanjutkan Profil") { requestProfileQuietMode(false) }
 
         label("HAPUS PROFIL KERJA", 16f, Color.WHITE)
         panel { box ->
@@ -179,28 +176,25 @@ class MainActivity : Activity() {
 
 
     private fun requestProfileQuietMode(enableQuietMode: Boolean) {
-        val targetProfile = if (isWorkProfile) Process.myUserHandle() else managedProfileHandle()
-        if (targetProfile == null) {
-            toast("Profil kerja belum bisa diakses oleh Android dari aplikasi ini.")
-            return
+        val title = if (enableQuietMode) "Cara Menjeda Profil Kerja" else "Cara Melanjutkan Profil Kerja"
+        val steps = if (enableQuietMode) {
+            "1. Tarik panel notifikasi dari bagian atas layar dua kali.\n2. Cari tombol \"Profil Kerja\" atau \"Aplikasi kerja\".\n3. Ketuk tombol tersebut sampai statusnya nonaktif.\n\nJika tombol tidak tersedia, buka Pengaturan Android lalu cari menu Profil Kerja atau Akun."
+        } else {
+            "1. Tarik panel notifikasi dari bagian atas layar dua kali.\n2. Cari tombol \"Profil Kerja\" atau \"Aplikasi kerja\".\n3. Ketuk tombol tersebut untuk mengaktifkan kembali aplikasi kerja.\n\nJika tombol tidak tersedia, buka Pengaturan Android lalu cari menu Profil Kerja atau Akun."
         }
-        try {
-            val accepted = userManager.requestQuietModeEnabled(enableQuietMode, targetProfile)
-            if (accepted) {
-                toast(if (enableQuietMode) "Permintaan jeda profil dikirim ke Android." else "Permintaan melanjutkan profil dikirim ke Android.")
-            } else {
-                toast("Android memerlukan konfirmasi keamanan untuk melanjutkan profil.")
+
+        AlertDialog.Builder(this)
+            .setTitle(title)
+            .setMessage("$steps\n\nNama menu dapat berbeda tergantung merek dan versi Android. OXC tidak mengubah status profil secara langsung.")
+            .setPositiveButton("Buka Pengaturan") { _, _ ->
+                try {
+                    startActivity(Intent(Settings.ACTION_SETTINGS))
+                } catch (_: Exception) {
+                    toast("Tidak dapat membuka Pengaturan Android.")
+                }
             }
-        } catch (_: SecurityException) {
-            AlertDialog.Builder(this)
-                .setTitle("Izin Android diperlukan")
-                .setMessage("Android hanya mengizinkan launcher bawaan yang sedang aktif atau aplikasi dengan izin sistem khusus untuk mengubah status jeda Profil Kerja. OXC belum memiliki izin tersebut, jadi profil tidak diubah.")
-                .setPositiveButton("Buka Pengaturan") { _, _ -> startActivity(Intent(Settings.ACTION_SETTINGS)) }
-                .setNegativeButton("Tutup", null)
-                .show()
-        } catch (e: Exception) {
-            toast(e.message ?: "Android tidak mengizinkan perubahan status Profil Kerja.")
-        }
+            .setNegativeButton("Tutup", null)
+            .show()
     }
 
     private fun confirmDeleteWorkProfile() {
