@@ -544,22 +544,25 @@ class MainActivity : Activity() {
             val archiveInfos = extractedApks.map { apk ->
                 apk to packageManager.getPackageArchiveInfo(apk.absolutePath, 0)
             }
+            val configSplitPattern = Regex(
+                """^\d+_(?:\d+_)?config\.(.+)\.apk$""",
+                RegexOption.IGNORE_CASE
+            )
             val baseCandidates = archiveInfos.filter { (apk, info) ->
                 info != null && info.splitNames.isNullOrEmpty() &&
-                    !Regex("""^\\d+_config\\.""", RegexOption.IGNORE_CASE).containsMatchIn(apk.name)
+                    !configSplitPattern.matches(apk.name)
             }
             if (baseCandidates.size != 1) {
-                throw IllegalArgumentException("XAPK harus berisi tepat satu base APK. Ditemukan: ${baseCandidates.size}.")
+                throw IllegalArgumentException("XAPK harus berisi tepat satu base APK. Ditemukan: \${baseCandidates.size}.")
             }
             val basePackageName = baseCandidates.single().second!!.packageName
 
             val parsed = archiveInfos.map { (apk, info) ->
-                val configMatch = Regex("""^\\d+_(config\\.[^/]+)\\.apk$""", RegexOption.IGNORE_CASE)
-                    .find(apk.name)
+                val configMatch = configSplitPattern.find(apk.name)
                 when {
-                    configMatch != null -> Triple(apk, basePackageName, configMatch.groupValues[1])
+                    configMatch != null -> Triple(apk, basePackageName, "config.\${configMatch.groupValues[1]}")
                     info != null -> Triple(apk, info.packageName, info.splitNames?.firstOrNull())
-                    else -> throw IllegalArgumentException("Isi XAPK bukan APK valid: ${apk.name}")
+                    else -> throw IllegalArgumentException("Isi XAPK bukan APK valid: \${apk.name}")
                 }
             }
 
