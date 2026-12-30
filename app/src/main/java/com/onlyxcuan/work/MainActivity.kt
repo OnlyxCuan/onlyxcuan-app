@@ -115,6 +115,7 @@ class MainActivity : Activity() {
             actionButton("Buka OXC di Profil Kerja") { openWorkProfileApp() }
             actionButton("Pengaturan Android") { startActivity(Intent(Settings.ACTION_SETTINGS)) }
         } else {
+            actionButton("Buat Profil Kerja") { confirmCreateWorkProfile() }
             actionButton("Periksa Pengaturan Profil") {
                 startActivity(Intent(Settings.ACTION_SETTINGS))
             }
@@ -218,6 +219,15 @@ class MainActivity : Activity() {
                     toast(e.message ?: "Profil Kerja tidak dapat dihapus pada perangkat ini.")
                 }
             }
+            .show()
+    }
+
+    private fun confirmCreateWorkProfile() {
+        AlertDialog.Builder(this)
+            .setTitle("Buat Profil Kerja?")
+            .setMessage("OXC belum dapat mendeteksi Profil Kerja. Jika profil sebenarnya masih ada, Android dapat menolak proses atau meminta pemeriksaan. Pastikan profil lama memang sudah dihapus sebelum melanjutkan.")
+            .setNegativeButton("Batal", null)
+            .setPositiveButton("Lanjutkan") { _, _ -> createWorkProfile() }
             .show()
     }
 
