@@ -35,6 +35,7 @@ class MainActivity : Activity() {
     private val surface = Color.rgb(29, 22, 40)
     private val muted = Color.rgb(190, 174, 207)
 
+    private var lastHomeProfileState: Boolean? = null
     private lateinit var root: LinearLayout
     private lateinit var appList: LinearLayout
     private lateinit var search: EditText
@@ -87,6 +88,13 @@ class MainActivity : Activity() {
         } else {
             showSplash()
             Handler(Looper.getMainLooper()).postDelayed({ showHome() }, 900L)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (!isWorkProfile && lastHomeProfileState != null && lastHomeProfileState != hasManagedProfile()) {
+            showHome()
         }
     }
 
@@ -230,6 +238,7 @@ class MainActivity : Activity() {
         prepareScreen("", "")
 
         val profileDetected = hasManagedProfile()
+        lastHomeProfileState = profileDetected
         val status = when {
             isWorkProfile -> "PROFIL KERJA AKTIF"
             profileDetected -> "PROFIL KERJA TERDETEKSI"
@@ -325,7 +334,6 @@ class MainActivity : Activity() {
             actionButton("Instal APK / XAPK  ›") { chooseApk() }
  
         } else if (profileDetected) {
-            actionButton("Buat Profil Kerja  ›") { confirmCreateWorkProfile() }
             actionButton("Hapus Profil Kerja  ›") { confirmDeleteWorkProfile() }
             actionButton("Pengaturan Android  ›") {
                 startActivity(Intent(Settings.ACTION_SETTINGS))
