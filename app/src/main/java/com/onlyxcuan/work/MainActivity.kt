@@ -52,10 +52,11 @@ class MainActivity : Activity() {
         prepareScreen("OXC", "ONLYXCUAN  •  WORK PROFILE MANAGER")
 
         val status = if (isWorkProfile) "PROFIL KERJA AKTIF" else "PROFIL KERJA BELUM DIBUAT"
-        panel {
-            label("STATUS PERANGKAT", 12f, muted, false)
-            label(status, 20f, Color.WHITE)
-            label(
+        panel { box ->
+            panelLabel(box, "STATUS PERANGKAT", 12f, muted, false)
+            panelLabel(box, status, 20f, Color.WHITE)
+            panelLabel(
+                box,
                 if (isWorkProfile) "Aplikasi ini berjalan di dalam Work Profile."
                 else "Buat ruang aplikasi terpisah untuk memisahkan aplikasi kerja.",
                 12f, muted, false
@@ -82,10 +83,10 @@ class MainActivity : Activity() {
             actionButton("Pengaturan") { startActivity(Intent(Settings.ACTION_SETTINGS)) }
         }
 
-        panel {
-            label("TENTANG OXC", 14f, Color.WHITE)
-            label("ONLYXCUAN Work Profile Manager", 12f, muted, false)
-            label("Dikembangkan oleh ONLYXCUAN", 11f, muted, false)
+        panel { box ->
+            panelLabel(box, "TENTANG OXC", 14f, Color.WHITE)
+            panelLabel(box, "ONLYXCUAN Work Profile Manager", 12f, muted, false)
+            panelLabel(box, "Dikembangkan oleh ONLYXCUAN", 11f, muted, false)
         }
 
         val contact = TextView(this).apply {
@@ -161,7 +162,12 @@ class MainActivity : Activity() {
             .sortedBy { it.loadLabel(packageManager).toString() }
 
         if (apps.isEmpty()) {
-            label("Tidak ada aplikasi ditemukan", 13f, muted, false)
+            appList.addView(TextView(this).apply {
+                text = "Tidak ada aplikasi ditemukan"
+                textSize = 13f
+                setTextColor(muted)
+                setPadding(2, 12, 2, 12)
+            })
             return
         }
 
@@ -212,16 +218,32 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun panel(content: LinearLayout.() -> Unit) {
+    private fun panel(content: (LinearLayout) -> Unit) {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(16, 14, 16, 14)
             setBackgroundColor(surface)
         }
-        box.content()
+        content(box)
         val params = LinearLayout.LayoutParams(-1, -2)
         params.setMargins(0, 10, 0, 18)
         root.addView(box, params)
+    }
+
+    private fun panelLabel(
+        box: LinearLayout,
+        text: String,
+        size: Float,
+        color: Int = Color.WHITE,
+        bold: Boolean = true
+    ) {
+        box.addView(TextView(this).apply {
+            this.text = text
+            textSize = size
+            setTextColor(color)
+            if (bold) setTypeface(null, Typeface.BOLD)
+            setPadding(2, 7, 2, 7)
+        })
     }
 
     private fun label(
