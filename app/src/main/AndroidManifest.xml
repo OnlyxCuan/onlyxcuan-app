@@ -27,6 +27,9 @@
                 <action android:name="android.app.action.PROFILE_PROVISIONING_COMPLETE" />
             </intent-filter>
         </receiver>
+        <receiver
+            android:name=".InstallResult"
+            android:exported="false" />
         <provider
             android:name=".ApkProvider"
             android:authorities="${applicationId}.apk"
