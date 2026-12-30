@@ -628,6 +628,9 @@ class MainActivity : Activity() {
                             } catch (_: Exception) { toast("Tidak bisa mengirim aplikasi ke profil kerja.") }
                         }.show()
                 }
+                val button = root.getChildAt(root.childCount - 1)
+                root.removeView(button)
+                list.addView(button)
             }
         }
         val input = EditText(this).apply { hint = "Cari aplikasi"; setTextColor(Color.WHITE) }
