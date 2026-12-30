@@ -35,6 +35,11 @@ class WorkBridgeUpdate : BroadcastReceiver() {
             )
             val apkFilter = IntentFilter("com.onlyxcuan.work.action.RECEIVE_APK").apply { addCategory(Intent.CATEGORY_DEFAULT) }
             dpm.addCrossProfileIntentFilter(admin, apkFilter, DevicePolicyManager.FLAG_MANAGED_CAN_ACCESS_PARENT)
+            context.packageManager.setComponentEnabledSetting(
+                ComponentName(context.packageName, "${context.packageName}.PersonalPicker"),
+                PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                PackageManager.DONT_KILL_APP
+            )
             val filter = IntentFilter("com.onlyxcuan.work.action.OPEN_WORK_APPS").apply {
                 addAction("com.onlyxcuan.work.action.OPEN_WORK_PROFILE_CONTROLS")
                 addAction("com.onlyxcuan.work.action.IMPORT_APP")
