@@ -80,7 +80,7 @@ class MainActivity : Activity() {
             configureCrossProfileSharing()
             // Hide only the launcher alias. Keep MainActivity enabled so
             // Personal OXC can open this manager screen across profiles.
-            hideWorkProfileLauncherEntry()
+            showWorkProfileLauncherEntry()
         }
         if (isWorkProfile) {
             handleWorkIntent(intent)
@@ -104,7 +104,8 @@ class MainActivity : Activity() {
                 if (sharedUri != null) installSelectedFile(sharedUri) else showAppManager()
             }
             ACTION_OPEN_WORK_PROFILE_CONTROLS -> showProfileManager()
-            else -> showAppManager()
+            ACTION_OPEN_WORK_APPS -> showAppManager()
+            else -> showHome()
         }
     }
 
@@ -140,15 +141,15 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun hideWorkProfileLauncherEntry() {
+    private fun showWorkProfileLauncherEntry() {
         try {
             packageManager.setComponentEnabledSetting(
                 ComponentName(packageName, "$packageName.LauncherActivity"),
-                android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
                 android.content.pm.PackageManager.DONT_KILL_APP
             )
         } catch (_: Exception) {
-            // Keep the profile owner package installed; only hide its launcher entry.
+            // Keep the Work Profile usable if the launcher setting cannot be changed.
         }
     }
 
@@ -322,22 +323,13 @@ class MainActivity : Activity() {
         if (isWorkProfile) {
             actionButton("Kelola Aplikasi  ›") { showAppManager() }
             actionButton("Instal APK / XAPK  ›") { chooseApk() }
-            actionButton("Pengaturan Android  ›") {
-                startActivity(Intent(Settings.ACTION_SETTINGS))
-            }
-            actionButton("Kelola Profil Kerja  ›") { openWorkProfileManager(ACTION_OPEN_WORK_PROFILE_CONTROLS) }
+ 
         } else if (profileDetected) {
-            // Keep the complete management dashboard in Personal even when
-            // a Work Profile is detected. The Work Profile launcher alias
-            // remains hidden; these controls stay in the Personal OXC app.
-            actionButton("Kelola Aplikasi Work Profile  ›") { openWorkProfileManager() }
-            // APK selection must happen from the Work Profile activity so Android
-            // installs the package into that profile, never into Personal.
-            actionButton("Instal APK / XAPK ke Work Profile  ›") { openWorkProfileManager() }
+            actionButton("Buat Profil Kerja  ›") { confirmCreateWorkProfile() }
+            actionButton("Hapus Profil Kerja  ›") { confirmDeleteWorkProfile() }
             actionButton("Pengaturan Android  ›") {
                 startActivity(Intent(Settings.ACTION_SETTINGS))
             }
-            actionButton("Kelola Profil Kerja  ›") { openWorkProfileManager(ACTION_OPEN_WORK_PROFILE_CONTROLS) }
         } else {
             actionButton("Buat Profil Kerja  ›") { confirmCreateWorkProfile() }
             actionButton("Periksa Pengaturan Profil  ›") {
@@ -408,10 +400,10 @@ class MainActivity : Activity() {
 
         panel { box ->
             panelLabel(box, "STATUS", 12f, muted, false)
-            panelLabel(box, "PROFIL KERJA AKTIF", 19f, Color.WHITE)
+            panelLabel(box, if (isWorkProfile) "PROFIL KERJA AKTIF" else if (hasManagedProfile()) "PROFIL KERJA TERDETEKSI" else "STATUS BELUM DAPAT DIVERIFIKASI", 19f, Color.WHITE)
             panelLabel(
                 box,
-                "OXC sedang berjalan di dalam profil yang dikelola.",
+                if (isWorkProfile) "OXC sedang berjalan di dalam profil yang dikelola." else "OXC sedang berjalan di ruang pribadi.",
                 12f, muted, false
             )
         }
@@ -464,7 +456,14 @@ class MainActivity : Activity() {
 
     private fun confirmDeleteWorkProfile() {
         if (!dpm.isProfileOwnerApp(packageName)) {
-            toast("Penghapusan hanya dapat dimulai dari OXC yang berjalan di dalam Profil Kerja.")
+            AlertDialog.Builder(this)
+                .setTitle("Hapus Profil Kerja melalui Android")
+                .setMessage("OXC Personal tidak dapat menghapus profil secara langsung. Buka Pengaturan Android, cari Profil Kerja atau Akun, lalu pilih hapus profil kerja. Tindakan ini akan menghapus seluruh data kerja.")
+                .setNegativeButton("Batal", null)
+                .setPositiveButton("Buka Pengaturan") { _, _ ->
+                    startActivity(Intent(Settings.ACTION_SETTINGS))
+                }
+                .show()
             return
         }
 
