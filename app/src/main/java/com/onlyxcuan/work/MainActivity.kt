@@ -141,6 +141,8 @@ class MainActivity : Activity() {
                 android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
                 android.content.pm.PackageManager.DONT_KILL_APP
             )
+            // Replace previously registered routes after updating the app.
+            dpm.clearCrossProfileIntentFilters(admin)
             val shareFilter = android.content.IntentFilter(Intent.ACTION_SEND).apply {
                 addCategory(Intent.CATEGORY_DEFAULT)
                 addDataType("*/*")
@@ -148,20 +150,20 @@ class MainActivity : Activity() {
             dpm.addCrossProfileIntentFilter(
                 admin,
                 shareFilter,
-                DevicePolicyManager.FLAG_MANAGED_CAN_ACCESS_PARENT
+                DevicePolicyManager.FLAG_PARENT_CAN_ACCESS_MANAGED
             )
             val managerFilter = android.content.IntentFilter(ACTION_OPEN_WORK_APPS).apply {
                 addCategory(Intent.CATEGORY_DEFAULT)
             }
             managerFilter.addAction(ACTION_OPEN_WORK_PROFILE_CONTROLS)
             val pickerFilter = android.content.IntentFilter(ACTION_PICK_PERSONAL).apply { addCategory(Intent.CATEGORY_DEFAULT) }
-            dpm.addCrossProfileIntentFilter(admin, pickerFilter, DevicePolicyManager.FLAG_PARENT_CAN_ACCESS_MANAGED)
+            dpm.addCrossProfileIntentFilter(admin, pickerFilter, DevicePolicyManager.FLAG_MANAGED_CAN_ACCESS_PARENT)
             val importFilter = android.content.IntentFilter(ACTION_IMPORT).apply { addCategory(Intent.CATEGORY_DEFAULT) }
-            dpm.addCrossProfileIntentFilter(admin, importFilter, DevicePolicyManager.FLAG_MANAGED_CAN_ACCESS_PARENT)
+            dpm.addCrossProfileIntentFilter(admin, importFilter, DevicePolicyManager.FLAG_PARENT_CAN_ACCESS_MANAGED)
             dpm.addCrossProfileIntentFilter(
                 admin,
                 managerFilter,
-                DevicePolicyManager.FLAG_MANAGED_CAN_ACCESS_PARENT
+                DevicePolicyManager.FLAG_PARENT_CAN_ACCESS_MANAGED
             )
         } catch (_: Exception) {
             // Keep the app usable if this Android build restricts custom routing.
