@@ -71,8 +71,11 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (isWorkProfile) {
+            // Existing profiles also need the cross-profile route; provisioning
+            // callbacks do not run again when an installed app is updated.
+            configureCrossProfileSharing()
             // Hide only the launcher alias. Keep MainActivity enabled so
-            // Personal OXC can open this full manager screen across profiles.
+            // Personal OXC can open this manager screen across profiles.
             hideWorkProfileLauncherEntry()
         }
         showSplash()
@@ -100,6 +103,22 @@ class MainActivity : Activity() {
             @Suppress("DEPRECATION")
             val sharedUri = newIntent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
             if (sharedUri != null) installSelectedFile(sharedUri)
+        }
+    }
+
+    private fun configureCrossProfileSharing() {
+        try {
+            val shareFilter = android.content.IntentFilter(Intent.ACTION_SEND).apply {
+                addCategory(Intent.CATEGORY_DEFAULT)
+                addDataType("*/*")
+            }
+            dpm.addCrossProfileIntentFilter(
+                admin,
+                shareFilter,
+                DevicePolicyManager.FLAG_MANAGED_CAN_ACCESS_PARENT
+            )
+        } catch (_: Exception) {
+            // Keep the app usable if this Android build restricts custom routing.
         }
     }
 
