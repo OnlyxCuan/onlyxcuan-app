@@ -843,8 +843,10 @@ class MainActivity : Activity() {
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 setPackage(packageName)
             }
-            startActivity(Intent.createChooser(send, "Kirim file ke Profil Kerja"))
-            toast("Pilih OXC Work di Profil Kerja pada menu berbagi Android.")
+            // Do not wrap this package-scoped intent in Android's share sheet.
+            // The personal bridge is disabled, so resolution must cross to Work.
+            startActivity(send)
+            toast("Membuka pemasang di Profil Kerja…")
         } catch (e: Exception) {
             toast(e.message ?: "File tidak bisa dikirim ke Profil Kerja.")
         }
