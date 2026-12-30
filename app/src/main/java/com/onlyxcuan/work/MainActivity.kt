@@ -553,16 +553,16 @@ class MainActivity : Activity() {
                     !configSplitPattern.matches(apk.name)
             }
             if (baseCandidates.size != 1) {
-                throw IllegalArgumentException("XAPK harus berisi tepat satu base APK. Ditemukan: \${baseCandidates.size}.")
+                throw IllegalArgumentException("XAPK harus berisi tepat satu base APK. Ditemukan: ${baseCandidates.size}.")
             }
             val basePackageName = baseCandidates.single().second!!.packageName
 
             val parsed = archiveInfos.map { (apk, info) ->
                 val configMatch = configSplitPattern.find(apk.name)
                 when {
-                    configMatch != null -> Triple(apk, basePackageName, "config.\${configMatch.groupValues[1]}")
+                    configMatch != null -> Triple(apk, basePackageName, "config.${configMatch.groupValues[1].replace("-", "_")}")
                     info != null -> Triple(apk, info.packageName, info.splitNames?.firstOrNull())
-                    else -> throw IllegalArgumentException("Isi XAPK bukan APK valid: \${apk.name}")
+                    else -> throw IllegalArgumentException("Isi XAPK bukan APK valid: ${apk.name}")
                 }
             }
 
