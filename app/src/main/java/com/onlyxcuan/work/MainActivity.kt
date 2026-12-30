@@ -71,10 +71,27 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (isWorkProfile) {
+            hideWorkProfileLauncherEntry()
+            finish()
+            return
+        }
         showSplash()
         Handler(Looper.getMainLooper()).postDelayed({
             showHome()
         }, 1300L)
+    }
+
+    private fun hideWorkProfileLauncherEntry() {
+        try {
+            packageManager.setComponentEnabledSetting(
+                ComponentName(this, MainActivity::class.java),
+                android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                android.content.pm.PackageManager.DONT_KILL_APP
+            )
+        } catch (_: Exception) {
+            // Keep the profile owner package installed; only hide its launcher entry.
+        }
     }
 
     private fun showSplash() {
