@@ -512,30 +512,32 @@ class MainActivity : Activity() {
         }
         val extractedApks = mutableListOf<File>()
         try {
-            ZipInputStream(file.inputStream().buffered()).use { zip ->
-                while (true) {
-                    val entry = zip.nextEntry ?: break
-                    if (!entry.isDirectory && entry.name.endsWith(".apk", true)) {
-                        val safeName = entry.name.substringAfterLast('/')
-                            .replace(Regex("[^A-Za-z0-9._-]"), "_")
-                        val out = File(extracted, "${extractedApks.size}_$safeName")
-                        FileOutputStream(out).use { output -> zip.copyTo(output) }
-                        if (out.length() == 0L) {
-                            throw IllegalArgumentException("File APK di dalam XAPK kosong: $safeName")
-                        }
-                        extractedApks.add(out)
+            // XAPK is a ZIP archive. ZipFile reads each entry independently,
+            // avoiding stream-boundary issues when extracting large APK entries.
+            java.util.zip.ZipFile(file).use { archive ->
+                val entries = archive.entries()
+                while (entries.hasMoreElements()) {
+                    val entry = entries.nextElement()
+                    if (entry.isDirectory || !entry.name.endsWith(".apk", true)) continue
+
+                    val safeName = entry.name.substringAfterLast('/')
+                        .replace(Regex("[^A-Za-z0-9._-]"), "_")
+                    val out = File(extracted, "${extractedApks.size}_$safeName")
+                    archive.getInputStream(entry).use { input ->
+                        FileOutputStream(out).use { output -> input.copyTo(output) }
                     }
-                    zip.closeEntry()
+                    if (!out.isFile || out.length() == 0L) {
+                        out.delete()
+                        throw IllegalArgumentException("APK di dalam XAPK tidak memiliki data: $safeName")
+                    }
+                    extractedApks.add(out)
                 }
             }
 
             if (extractedApks.isEmpty()) {
-                toast("XAPK ini tidak berisi file APK yang dapat dipasang.")
-                return
+                throw IllegalArgumentException("XAPK ini tidak berisi file APK yang dapat dipasang.")
             }
 
-            // Parse every archive first. The base APK must be written as base.apk;
-            // feature/config splits must use their real split names.
             val parsed = extractedApks.map { apk ->
                 val info = packageManager.getPackageArchiveInfo(apk.absolutePath, 0)
                     ?: throw IllegalArgumentException("Isi XAPK bukan APK valid: ${apk.name}")
@@ -564,11 +566,7 @@ class MainActivity : Activity() {
             try {
                 installer.openSession(sessionId).use { session ->
                     parsed.forEach { (apk, _, splitName) ->
-                        val sessionName = if (splitName.isNullOrBlank()) {
-                            "base.apk"
-                        } else {
-                            "split_${splitName}.apk"
-                        }
+                        val sessionName = if (splitName.isNullOrBlank()) "base.apk" else "split_${splitName}.apk"
                         session.openWrite(sessionName, 0, apk.length()).use { output ->
                             apk.inputStream().use { input -> input.copyTo(output) }
                             session.fsync(output)
