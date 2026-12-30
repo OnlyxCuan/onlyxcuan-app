@@ -40,7 +40,6 @@ class MainActivity : Activity() {
     private val crossProfileApps by lazy { getSystemService(CrossProfileApps::class.java) }
 
     private fun managedProfileHandle(): android.os.UserHandle? {
-        if (Build.VERSION.SDK_INT < 35) return null
         return try {
             crossProfileApps.targetUserProfiles.firstOrNull {
                 crossProfileApps.isManagedProfile(it)
@@ -53,10 +52,10 @@ class MainActivity : Activity() {
     private fun hasManagedProfile(): Boolean =
         isWorkProfile || managedProfileHandle() != null
 
-    private fun openWorkProfileApp() {
+    private fun openWorkProfileManager() {
         val profile = managedProfileHandle()
         if (profile == null) {
-            toast("Profil kerja terdeteksi, tetapi OXC belum tersedia untuk dibuka dari sini.")
+            toast("Profil Kerja belum bisa diakses. Pastikan OXC masih terpasang di Profil Kerja.")
             return
         }
         try {
@@ -65,7 +64,7 @@ class MainActivity : Activity() {
                 profile
             )
         } catch (e: Exception) {
-            toast(e.message ?: "Tidak bisa membuka OXC di Profil Kerja")
+            toast(e.message ?: "Tidak bisa membuka pengelola aplikasi Work Profile.")
         }
     }
 
@@ -78,8 +77,30 @@ class MainActivity : Activity() {
         }
         showSplash()
         Handler(Looper.getMainLooper()).postDelayed({
-            showHome()
-        }, 1300L)
+            if (isWorkProfile) {
+                val sharedUri = if (intent?.action == Intent.ACTION_SEND) {
+                    @Suppress("DEPRECATION")
+                    intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
+                } else null
+                if (sharedUri != null) {
+                    installSelectedFile(sharedUri)
+                } else {
+                    showAppManager()
+                }
+            } else {
+                showHome()
+            }
+        }, 900L)
+    }
+
+    override fun onNewIntent(newIntent: Intent?) {
+        super.onNewIntent(newIntent)
+        setIntent(newIntent)
+        if (isWorkProfile && newIntent?.action == Intent.ACTION_SEND) {
+            @Suppress("DEPRECATION")
+            val sharedUri = newIntent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
+            if (sharedUri != null) installSelectedFile(sharedUri)
+        }
     }
 
     private fun hideWorkProfileLauncherEntry() {
@@ -262,7 +283,7 @@ class MainActivity : Activity() {
         root.addView(menuTitle)
 
         if (isWorkProfile) {
-            actionButton("Kelola Aplikasi  ›") { showAppManager() }
+            actionButton("Kelola Aplikasi Work  ›") { openWorkProfileManager() }
             actionButton("Instal APK / XAPK  ›") { chooseApk() }
             actionButton("Pengaturan Android  ›") {
                 startActivity(Intent(Settings.ACTION_SETTINGS))
@@ -272,7 +293,7 @@ class MainActivity : Activity() {
             // Keep the complete management dashboard in Personal even when
             // a Work Profile is detected. The Work Profile launcher alias
             // remains hidden; these controls stay in the Personal OXC app.
-            actionButton("Kelola Aplikasi  ›") { showAppManager() }
+            actionButton("Kelola Aplikasi Work  ›") { openWorkProfileManager() }
             actionButton("Instal APK / XAPK  ›") { chooseApk() }
             actionButton("Pengaturan Android  ›") {
                 startActivity(Intent(Settings.ACTION_SETTINGS))
@@ -615,6 +636,10 @@ class MainActivity : Activity() {
     }
 
     private fun installSelectedFile(uri: Uri) {
+        if (!isWorkProfile && managedProfileHandle() != null) {
+            sendFileToWorkProfile(uri)
+            return
+        }
         try {
             val name = contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)
                 ?.use { if (it.moveToFirst()) it.getString(0) else null } ?: "file.apk"
@@ -630,6 +655,22 @@ class MainActivity : Activity() {
             }
         } catch (e: Exception) {
             toast(e.message ?: "File tidak dapat dibaca.")
+        }
+    }
+
+    private fun sendFileToWorkProfile(uri: Uri) {
+        try {
+            val send = Intent(Intent.ACTION_SEND).apply {
+                type = "*/*"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                clipData = android.content.ClipData.newUri(contentResolver, "APK atau XAPK", uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                setPackage(packageName)
+            }
+            startActivity(Intent.createChooser(send, "Kirim file ke Profil Kerja"))
+            toast("Pilih OXC Work di Profil Kerja pada menu berbagi Android.")
+        } catch (e: Exception) {
+            toast(e.message ?: "File tidak bisa dikirim ke Profil Kerja.")
         }
     }
 
