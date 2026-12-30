@@ -40,16 +40,15 @@ class Admin : DeviceAdminReceiver() {
             // Android may already provide the standard cross-profile share route.
         }
 
-        // Keep OXC installed as the profile owner, but remove its launcher
-        // entry from the managed profile so only user-installed apps appear.
+        // Keep the Work Profile launcher available for direct app management.
         try {
             context.packageManager.setComponentEnabledSetting(
                 ComponentName(context.packageName, "${context.packageName}.LauncherActivity"),
-                android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
                 android.content.pm.PackageManager.DONT_KILL_APP
             )
         } catch (_: Exception) {
-            // MainActivity also applies this rule when opened in the work profile.
+            // The managed profile remains usable if Android rejects the change.
         }
     }
 }
