@@ -103,7 +103,7 @@ class MainActivity : Activity() {
                 val sharedUri = request.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
                 if (sharedUri != null) installSelectedFile(sharedUri) else showAppManager()
             }
-            ACTION_OPEN_WORK_PROFILE_CONTROLS -> showProfileManager()
+            ACTION_OPEN_WORK_PROFILE_CONTROLS -> { showHome(); confirmDeleteWorkProfile() }
             ACTION_OPEN_WORK_APPS -> showAppManager()
             else -> showHome()
         }
@@ -455,13 +455,25 @@ class MainActivity : Activity() {
     }
 
     private fun confirmDeleteWorkProfile() {
-        if (!dpm.isProfileOwnerApp(packageName)) {
+        if (!isWorkProfile) {
+            if (!hasManagedProfile()) {
+                toast("Profil Kerja tidak ditemukan.")
+                return
+            }
             AlertDialog.Builder(this)
-                .setTitle("Hapus Profil Kerja melalui Android")
-                .setMessage("OXC Personal tidak dapat menghapus profil secara langsung. Buka Pengaturan Android, cari Profil Kerja atau Akun, lalu pilih hapus profil kerja. Tindakan ini akan menghapus seluruh data kerja.")
+                .setTitle("Hapus Profil Kerja?")
+                .setMessage("Semua aplikasi, akun, dan data kerja akan dihapus permanen, termasuk WhatsApp Business. Data pribadi tidak menjadi sasaran.")
                 .setNegativeButton("Batal", null)
-                .setPositiveButton("Buka Pengaturan") { _, _ ->
-                    startActivity(Intent(Settings.ACTION_SETTINGS))
+                .setPositiveButton("Lanjutkan") { _, _ ->
+                    try {
+                        startActivity(Intent(ACTION_OPEN_WORK_PROFILE_CONTROLS).addCategory(Intent.CATEGORY_DEFAULT))
+                    } catch (_: Exception) {
+                        AlertDialog.Builder(this)
+                            .setMessage("OXC tidak dapat membuka konfirmasi di Profil Kerja. Buka OXC Work secara langsung atau gunakan Pengaturan Android.")
+                            .setNegativeButton("Tutup", null)
+                            .setPositiveButton("Buka Pengaturan") { _, _ -> startActivity(Intent(Settings.ACTION_SETTINGS)) }
+                            .show()
+                    }
                 }
                 .show()
             return
