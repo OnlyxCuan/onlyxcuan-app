@@ -475,9 +475,7 @@ class MainActivity : Activity() {
             val parsed = extractedApks.map { apk ->
                 val info = packageManager.getPackageArchiveInfo(apk.absolutePath, 0)
                     ?: throw IllegalArgumentException("Isi XAPK bukan APK valid: ${apk.name}")
-                val splitName = if (Build.VERSION.SDK_INT >= 26) {
-                    info.applicationInfo?.splitName
-                } else null
+                val splitName = info.splitNames?.firstOrNull()
                 Triple(apk, info.packageName, splitName)
             }
 
