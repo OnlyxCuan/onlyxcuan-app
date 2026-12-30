@@ -25,7 +25,7 @@ class Admin : DeviceAdminReceiver() {
         // entry from the managed profile so only user-installed apps appear.
         try {
             context.packageManager.setComponentEnabledSetting(
-                ComponentName(context, MainActivity::class.java),
+                ComponentName(context, LauncherActivity::class.java),
                 android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
                 android.content.pm.PackageManager.DONT_KILL_APP
             )
