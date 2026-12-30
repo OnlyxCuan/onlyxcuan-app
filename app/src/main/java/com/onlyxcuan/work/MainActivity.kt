@@ -72,9 +72,9 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (isWorkProfile) {
+            // Hide only the launcher alias. Keep MainActivity enabled so
+            // Personal OXC can open this full manager screen across profiles.
             hideWorkProfileLauncherEntry()
-            finish()
-            return
         }
         showSplash()
         Handler(Looper.getMainLooper()).postDelayed({
@@ -85,7 +85,7 @@ class MainActivity : Activity() {
     private fun hideWorkProfileLauncherEntry() {
         try {
             packageManager.setComponentEnabledSetting(
-                ComponentName(this, MainActivity::class.java),
+                ComponentName(this, LauncherActivity::class.java),
                 android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
                 android.content.pm.PackageManager.DONT_KILL_APP
             )
