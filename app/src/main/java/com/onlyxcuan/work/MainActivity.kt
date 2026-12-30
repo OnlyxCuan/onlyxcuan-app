@@ -1,6 +1,7 @@
 package com.onlyxcuan.work
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.app.admin.DevicePolicyManager
 import android.content.pm.CrossProfileApps
 import android.os.Build
@@ -109,14 +110,7 @@ class MainActivity : Activity() {
             actionButton("Pengaturan Android") {
                 startActivity(Intent(Settings.ACTION_SETTINGS))
             }
-            actionButton("Kelola Profil Kerja") {
-                Toast.makeText(
-                    this,
-                    "Pengaturan jeda dan penghapusan profil akan ditambahkan setelah kompatibilitas Android diuji.",
-                    Toast.LENGTH_LONG
-                ).show()
-                startActivity(Intent(Settings.ACTION_SETTINGS))
-            }
+            actionButton("Kelola Profil Kerja") { showProfileManager() }
         } else if (profileDetected) {
             actionButton("Buka OXC di Profil Kerja") { openWorkProfileApp() }
             actionButton("Pengaturan Android") { startActivity(Intent(Settings.ACTION_SETTINGS)) }
@@ -142,6 +136,67 @@ class MainActivity : Activity() {
             }
         }
         root.addView(contact)
+    }
+
+    private fun showProfileManager() {
+        prepareScreen("Profil Kerja", "Kontrol aman untuk profil ONLYXCUAN")
+
+        panel { box ->
+            panelLabel(box, "STATUS", 12f, muted, false)
+            panelLabel(box, "PROFIL KERJA AKTIF", 19f, Color.WHITE)
+            panelLabel(
+                box,
+                "OXC sedang berjalan di dalam profil yang dikelola.",
+                12f, muted, false
+            )
+        }
+
+        label("JEDA DAN LANJUTKAN", 16f, Color.WHITE)
+        panel { box ->
+            panelLabel(
+                box,
+                "Android membatasi aplikasi biasa untuk mengubah Quiet Mode. Gunakan kontrol Profil Kerja bawaan Android agar status jeda dan lanjutkan tetap dikelola oleh sistem.",
+                12f, muted, false
+            )
+        }
+        actionButton("Atur Jeda / Lanjutkan di Android") {
+            startActivity(Intent(Settings.ACTION_SETTINGS))
+        }
+
+        label("HAPUS PROFIL KERJA", 16f, Color.WHITE)
+        panel { box ->
+            panelLabel(
+                box,
+                "Penghapusan akan menghapus aplikasi, akun, dan seluruh data yang tersimpan di Profil Kerja. Data di ruang pribadi tidak ditargetkan.",
+                12f, muted, false
+            )
+        }
+        actionButton("Hapus Profil Kerja") { confirmDeleteWorkProfile() }
+        actionButton("← Kembali ke Dashboard") { showHome() }
+    }
+
+    private fun confirmDeleteWorkProfile() {
+        if (!dpm.isProfileOwnerApp(packageName)) {
+            toast("Penghapusan hanya dapat dimulai dari OXC yang berjalan di dalam Profil Kerja.")
+            return
+        }
+
+        AlertDialog.Builder(this)
+            .setTitle("Hapus Profil Kerja?")
+            .setMessage(
+                "Tindakan ini permanen. Semua aplikasi, akun, dan data di Profil Kerja akan dihapus. Data di ruang pribadi tidak menjadi sasaran. Lanjutkan hanya jika Anda yakin."
+            )
+            .setNegativeButton("Batal", null)
+            .setPositiveButton("Hapus Profil") { _, _ ->
+                try {
+                    dpm.wipeData(0, "Profil Kerja ONLYXCUAN dihapus atas permintaan pengguna")
+                } catch (e: SecurityException) {
+                    toast("Android menolak penghapusan. Pastikan OXC masih menjadi pemilik Profil Kerja.")
+                } catch (e: Exception) {
+                    toast(e.message ?: "Profil Kerja tidak dapat dihapus pada perangkat ini.")
+                }
+            }
+            .show()
     }
 
     private fun createWorkProfile() {
