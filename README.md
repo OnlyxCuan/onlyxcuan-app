@@ -1,2 +1,2 @@
-# onlyxcuan-app
-Aplikasi Work Profile Android
+ONLYXCUAN prototype — Android 10+.
+Open in Android Studio with JDK 17 and SDK 35; Gradle 8.9. Build > Generate APK or run assembleDebug. No Gradle wrapper included. Provisioning and APK installation are untested and depend on device support. Open the work-profile copy of ONLYXCUAN to install APKs there. Enable unknown-app installation in that profile when prompted. This is a prototype, not a verified release. APKs are installed via Android's confirmation screen. Use only trusted APK files.
