@@ -87,13 +87,15 @@ class MainActivity : Activity() {
             showWorkProfileLauncherEntry()
         }
         if (!isWorkProfile) {
-            packageManager.setComponentEnabledSetting(ComponentName(packageName, "$packageName.WorkBridge"), android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED, android.content.pm.PackageManager.DONT_KILL_APP)
+            packageManager.setComponentEnabledSetting(ComponentName(packageName, "$packageName.WorkBridge"), android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED, android.content.pm.PackageManager.DONT_KILL_APP)
         }
         if (isWorkProfile) {
             handleWorkIntent(intent)
+        } else if (intent?.action == ACTION_PICK_PERSONAL) {
+            showPersonalPicker()
         } else {
             showSplash()
-            Handler(Looper.getMainLooper()).postDelayed({ showHome() }, 900L)
+            Handler(Looper.getMainLooper()).postDelayed({ if (!::root.isInitialized) showHome() }, 900L)
         }
     }
 
@@ -112,6 +114,7 @@ class MainActivity : Activity() {
         super.onNewIntent(newIntent)
         setIntent(newIntent)
         if (isWorkProfile) handleWorkIntent(newIntent)
+        else if (newIntent?.action == ACTION_PICK_PERSONAL) showPersonalPicker()
     }
 
     private fun handleWorkIntent(request: Intent?) {
